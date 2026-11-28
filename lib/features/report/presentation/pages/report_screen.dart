@@ -112,12 +112,19 @@ class _ReportScreenState extends State<ReportScreen> {
         }
       }
 
-      // Use the weight entered during onboarding instead of prompting with a
-      // check-in dialog: seed the log with it when nothing is logged yet.
+      // Ask for today's weight once a day: when the screen opens, if the user
+      // hasn't logged a weigh-in today and we haven't already prompted today,
+      // open the check-in dialog so "current weight" stays up to date. The
+      // prompt date is stored so skipping it won't re-prompt until tomorrow.
       if (!mounted) return;
-      final onboardingWeight = profile?.currentWeightKg;
-      if (weightProvider.history.isEmpty && onboardingWeight != null && onboardingWeight > 0) {
-        await weightProvider.logWeight(onboardingWeight);
+      final db = FirestoreService();
+      final today = weightProvider.todayKey;
+      final lastPromptDate = await db.getCacheValue('weight_checkin_prompt_date');
+      if (!mounted) return;
+      if (!weightProvider.hasLoggedToday && lastPromptDate != today) {
+        await db.setCacheValue('weight_checkin_prompt_date', today);
+        if (!mounted) return;
+        _showWeightCheckInDialog(weightProvider);
       }
     });
   }
@@ -135,7 +142,14 @@ class _ReportScreenState extends State<ReportScreen> {
   _GoalProgress _goalProgress(WeightLogProvider weightProvider) {
     final profile = _profile;
     final history = weightProvider.history;
-    final start = history.isNotEmpty ? history.first.weight : profile?.currentWeightKg;
+    // Start from the onboarding weight (a fixed baseline) rather than the first
+    // weigh-in: on day one the only logged entry is today's, and a same-day
+    // check-in overwrites it, so history.first would equal history.last and the
+    // progress bar could never move. The onboarding weight stays put.
+    final onboardingStart = profile?.currentWeightKg;
+    final start = (onboardingStart != null && onboardingStart > 0)
+        ? onboardingStart
+        : (history.isNotEmpty ? history.first.weight : null);
     final current = history.isNotEmpty ? history.last.weight : profile?.currentWeightKg;
     final target = profile?.targetWeightKg;
 

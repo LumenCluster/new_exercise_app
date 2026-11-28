@@ -41,6 +41,10 @@ class UserProfile {
   final String? targetBodyShape;
   final double? targetBodyFat;
 
+  /// Weekdays the user keeps as rest days (1 = Monday … 7 = Sunday).
+  /// Defaults to Wednesday and Sunday.
+  final List<int> restDays;
+
   UserProfile({
     this.name,
     required this.country,
@@ -67,6 +71,7 @@ class UserProfile {
     this.improvementGoal,
     this.targetBodyShape,
     this.targetBodyFat,
+    this.restDays = const [DateTime.wednesday, DateTime.sunday],
   });
 
   Map<String, dynamic> toJson() => {
@@ -95,6 +100,7 @@ class UserProfile {
         'improvementGoal': improvementGoal,
         'targetBodyShape': targetBodyShape,
         'targetBodyFat': targetBodyFat,
+        'restDays': restDays,
       };
 
   factory UserProfile.fromJson(Map<String, dynamic> json) => UserProfile(
@@ -126,5 +132,8 @@ class UserProfile {
         improvementGoal: json['improvementGoal'],
         targetBodyShape: json['targetBodyShape'],
         targetBodyFat: (json['targetBodyFat'] as num?)?.toDouble(),
+        restDays: json['restDays'] != null
+            ? List<int>.from((json['restDays'] as List).map((e) => (e as num).toInt()))
+            : const [DateTime.wednesday, DateTime.sunday],
       );
 }

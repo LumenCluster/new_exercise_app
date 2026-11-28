@@ -305,6 +305,16 @@ class _DashboardScreenState extends State<DashboardScreen> {
     final burnedKcal =
         WorkoutProgressProvider.kcalForSets(workout.setsPlayed, bodyWeight);
     final percent = (workout.progress * 100).round();
+    // Actual time trained today (real elapsed time recorded during workouts,
+    // including one in progress) — not a planned estimate.
+    final now = DateTime.now();
+    final todayStart = DateTime(now.year, now.month, now.day);
+    final todayMinutes = (workout.secondsBetween(
+              todayStart,
+              todayStart.add(const Duration(days: 1)),
+            ) /
+            60)
+        .ceil();
 
     return Container(
       width: double.infinity,
@@ -370,7 +380,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
               const SizedBox(width: 4),
               Text(
                 context.tr('dashboard_minutes_short', {
-                  'n': '${workout.durationMinutes}',
+                  'n': '$todayMinutes',
                 }),
                 style: const TextStyle(
                   fontSize: 11,

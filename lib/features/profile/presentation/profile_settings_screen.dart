@@ -285,6 +285,111 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
     }
   }
 
+  // ---------------------------------------------------------------------
+  // Rest days
+  // ---------------------------------------------------------------------
+
+  /// Short weekday keys indexed by weekday-1 (0 = Monday … 6 = Sunday).
+  static const _shortWeekdayKeys = [
+    'weekday_mon', 'weekday_tue', 'weekday_wed', 'weekday_thu', 'weekday_fri', 'weekday_sat', 'weekday_sun',
+  ];
+
+  /// Comma-separated short names of the current rest days, Mon→Sun, for the
+  /// settings row trailing text.
+  String _restDaysSummary() {
+    final days = {...?_profile?.restDays};
+    if (days.isEmpty) return context.tr('settings_rest_days_none');
+    final ordered = [for (var w = 1; w <= 7; w++) if (days.contains(w)) context.tr(_shortWeekdayKeys[w - 1])];
+    return ordered.join(', ');
+  }
+
+  Future<void> _showRestDaysDialog() async {
+    final selected = {...?_profile?.restDays};
+    await showDialog(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, setDialogState) => AlertDialog(
+          backgroundColor: backgroundColor,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+          title: Text(context.tr('settings_rest_days_dialog_title'),
+              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: textPrimary)),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(context.tr('settings_rest_days_hint'),
+                  style: const TextStyle(fontSize: 12, color: textSecondary)),
+              const SizedBox(height: 16),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (var w = 1; w <= 7; w++)
+                    GestureDetector(
+                      onTap: () => setDialogState(() => selected.contains(w) ? selected.remove(w) : selected.add(w)),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                        decoration: BoxDecoration(
+                          color: selected.contains(w) ? activeGreenBg : cardWhite,
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                            color: selected.contains(w) ? activeGreen : borderColor,
+                            width: 1.5,
+                          ),
+                        ),
+                        child: Text(
+                          context.tr(_shortWeekdayKeys[w - 1]),
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.bold,
+                            color: selected.contains(w) ? primaryDark : textSecondary,
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: Text(context.tr('common_cancel')),
+            ),
+            FilledButton(
+              style: FilledButton.styleFrom(backgroundColor: primaryDark),
+              onPressed: () {
+                Navigator.of(dialogContext).pop();
+                final ordered = [for (var w = 1; w <= 7; w++) if (selected.contains(w)) w];
+                _saveRestDays(ordered);
+              },
+              child: Text(context.tr('common_save')),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _saveRestDays(List<int> restDays) async {
+    final profile = _profile;
+    if (profile == null) return;
+    final updated = UserProfile.fromJson({
+      ...profile.toJson(),
+      'restDays': restDays,
+    });
+    setState(() => _profile = updated);
+    try {
+      await FirestoreService().saveProfile(updated);
+      if (!mounted) return;
+      _toast(context.tr('settings_rest_days_saved_toast'));
+    } catch (e) {
+      debugPrint('Save rest days failed: $e');
+      if (!mounted) return;
+      _toast(context.tr('settings_profile_save_error'));
+    }
+  }
+
   void _toast(String message) {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
@@ -337,6 +442,16 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
                           if (!mounted) return;
                           setState(() => _remindersEnabled = enabled != null ? enabled == 'true' : true);
                         },
+                      ),
+                      _SettingsItem(
+                        icon: Icons.self_improvement_rounded,
+                        iconBg: const Color(0xFFE0F2F1),
+                        iconColor: const Color(0xFF26A69A),
+                        title: context.tr('settings_rest_days_title'),
+                        subtitle: context.tr('settings_rest_days_subtitle'),
+                        trailingText: _restDaysSummary(),
+                        trailingTextColor: const Color(0xFF26A69A),
+                        onTap: _showRestDaysDialog,
                       ),
                       // TODO: Sound & vibration temporarily disabled.
                       // _SettingsItem(

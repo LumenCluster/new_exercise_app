@@ -1,8 +1,8 @@
 const Map<String, Map<String, String>> dashboardDict = {
-  'dashboard_greeting': {'en': 'Good morning,', 'es': 'Buenos días,', 'fr': 'Bonjour,', 'de': 'Guten Morgen,', 'hi': 'सुप्रभात,'},
-  'dashboard_greeting_morning': {'en': 'Good morning,', 'es': 'Buenos días,', 'fr': 'Bonjour,', 'de': 'Guten Morgen,', 'hi': 'सुप्रभात,'},
-  'dashboard_greeting_afternoon': {'en': 'Good afternoon,', 'es': 'Buenas tardes,', 'fr': 'Bon après-midi,', 'de': 'Guten Tag,', 'hi': 'नमस्कार,'},
-  'dashboard_greeting_evening': {'en': 'Good evening,', 'es': 'Buenas noches,', 'fr': 'Bonsoir,', 'de': 'Guten Abend,', 'hi': 'शुभ संध्या,'},
+  'dashboard_greeting': {'en': 'Good morning', 'es': 'Buenos días', 'fr': 'Bonjour', 'de': 'Guten Morgen', 'hi': 'सुप्रभात'},
+  'dashboard_greeting_morning': {'en': 'Good morning', 'es': 'Buenos días', 'fr': 'Bonjour', 'de': 'Guten Morgen', 'hi': 'सुप्रभात'},
+  'dashboard_greeting_afternoon': {'en': 'Good afternoon', 'es': 'Buenas tardes', 'fr': 'Bon après-midi', 'de': 'Guten Tag', 'hi': 'नमस्कार'},
+  'dashboard_greeting_evening': {'en': 'Good evening', 'es': 'Buenas noches', 'fr': 'Bonsoir', 'de': 'Guten Abend', 'hi': 'शुभ संध्या'},
   'dashboard_current_streak': {'en': 'CURRENT STREAK', 'es': 'RACHA ACTUAL', 'fr': 'SÉRIE ACTUELLE', 'de': 'AKTUELLE SERIE', 'hi': 'वर्तमान स्ट्रीक'},
   'dashboard_streak_day_one': {'en': '1 day', 'es': '1 día', 'fr': '1 jour', 'de': '1 Tag', 'hi': '1 दिन'},
   'dashboard_streak_days': {'en': '{n} days', 'es': '{n} días', 'fr': '{n} jours', 'de': '{n} Tage', 'hi': '{n} दिन'},

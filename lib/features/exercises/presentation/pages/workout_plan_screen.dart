@@ -445,13 +445,6 @@ class _WorkoutPlanScreenState extends State<WorkoutPlanScreen> {
             height: 1.2,
           ),
         ),
-        GestureDetector(
-          onTap: () {},
-          child: Text(
-            context.tr('exercises_view_all'),
-            style: const TextStyle(fontSize: 11, color: _PlanColors.textSecondary),
-          ),
-        ),
       ],
     );
   }
@@ -837,6 +830,8 @@ class _WorkoutPlanScreenState extends State<WorkoutPlanScreen> {
     }
 
     final subtitle = '${ActiveWorkoutScreen.setsPerExercise} ${context.tr('common_sets')}';
+    // Day shown on each workout card's pill follows the selected day above.
+    final selectedDay = _planDays[_selectedDayIndex];
     // Highlight only the exercises already completed today. The provider tracks
     // the total sets played today; each exercise is setsPerExercise sets, so
     // this many exercises (in order) count as done.
@@ -878,7 +873,7 @@ class _WorkoutPlanScreenState extends State<WorkoutPlanScreen> {
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: Text(
-                      context.tr('weekday_mon').toUpperCase(),
+                      _weekdayAbbrev(selectedDay.weekday),
                       style: TextStyle(
                         fontSize: 7,
                         fontWeight: FontWeight.bold,
@@ -959,8 +954,14 @@ class _WorkoutPlanScreenState extends State<WorkoutPlanScreen> {
     );
   }
 
-  /// Weekdays the plan keeps as built-in rest days (2 per week).
-  static const _restWeekdays = {DateTime.wednesday, DateTime.sunday};
+  /// Weekdays the plan keeps as rest days, from the user's profile
+  /// (1 = Monday … 7 = Sunday); falls back to Wednesday & Sunday.
+  Set<int> get _restWeekdays {
+    final days = widget.profile?.restDays;
+    return (days == null || days.isEmpty)
+        ? const {DateTime.wednesday, DateTime.sunday}
+        : days.toSet();
+  }
 
   static const _weekdayFullKeys = [
     'exercises_weekday_monday', 'exercises_weekday_tuesday', 'exercises_weekday_wednesday',

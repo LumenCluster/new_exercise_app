@@ -23,6 +23,13 @@ const Map<String, Map<String, String>> profileDict = {
 
   'settings_reminders_title': {'en': 'Reminders', 'es': 'Recordatorios', 'fr': 'Rappels', 'de': 'Erinnerungen', 'hi': 'रिमाइंडर'},
 
+  'settings_rest_days_title': {'en': 'Rest Days', 'es': 'Días de Descanso', 'fr': 'Jours de Repos', 'de': 'Ruhetage', 'hi': 'विश्राम दिन'},
+  'settings_rest_days_subtitle': {'en': 'Choose which days you rest', 'es': 'Elige qué días descansas', 'fr': 'Choisissez vos jours de repos', 'de': 'Wähle deine Ruhetage', 'hi': 'चुनें किन दिनों आप आराम करते हैं'},
+  'settings_rest_days_dialog_title': {'en': 'Select Rest Days', 'es': 'Selecciona Días de Descanso', 'fr': 'Sélectionner les Jours de Repos', 'de': 'Ruhetage Auswählen', 'hi': 'विश्राम दिन चुनें'},
+  'settings_rest_days_hint': {'en': 'Tap the days you want to keep as rest days.', 'es': 'Toca los días que quieres como descanso.', 'fr': 'Touchez les jours que vous souhaitez comme repos.', 'de': 'Tippe auf die Tage, die Ruhetage sein sollen.', 'hi': 'जिन दिनों आराम करना है उन्हें टैप करें।'},
+  'settings_rest_days_none': {'en': 'None', 'es': 'Ninguno', 'fr': 'Aucun', 'de': 'Keine', 'hi': 'कोई नहीं'},
+  'settings_rest_days_saved_toast': {'en': 'Rest days updated', 'es': 'Días de descanso actualizados', 'fr': 'Jours de repos mis à jour', 'de': 'Ruhetage aktualisiert', 'hi': 'विश्राम दिन अपडेट हुए'},
+
   // Reminders screen
   'reminders_day_mon': {'en': 'M', 'es': 'L', 'fr': 'L', 'de': 'M', 'hi': 'सो'},
   'reminders_day_tue': {'en': 'T', 'es': 'M', 'fr': 'M', 'de': 'D', 'hi': 'मं'},

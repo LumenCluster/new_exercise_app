@@ -186,11 +186,6 @@ class WorkoutProgressProvider extends ChangeNotifier {
   static int kcalForSets(int sets, double weightKg) =>
       kcalBurned(sets * activeSecondsPerSet, weightKg);
 
-  /// Estimated active workout time (seconds) for [sets] completed sets. Based
-  /// on the sets actually done, not wall-clock time the player was open, so
-  /// skipped/unwatched videos don't inflate the duration.
-  static int secondsForSets(int sets) => sets * activeSecondsPerSet;
-
   Future<void> load() async {
     final service = FirestoreService();
     final today = _todayKey;

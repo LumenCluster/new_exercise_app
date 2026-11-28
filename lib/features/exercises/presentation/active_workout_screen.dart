@@ -64,7 +64,7 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen> {
   Timer? _timer;
 
   /// Target rest between sets, in seconds.
-  static const _restSeconds = 45;
+  static const _restSeconds = 1;
 
   /// Seconds left in the current rest; 0 when not resting. Starts after each
   /// completed set and counts down once per second (while not paused).
@@ -127,8 +127,10 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen> {
     _progress.recordSession(
       title: _sessionTitle,
       startedAt: _startedAt,
-      // Actual completed time (from sets done), not wall-clock screen time.
-      durationSeconds: WorkoutProgressProvider.secondsForSets(_setsThisSession),
+      // Real active time the player was open, excluding paused time (the timer
+      // only advances _elapsed while not paused). Calories are estimated from
+      // sets below, so they stay independent of this.
+      durationSeconds: _elapsed.inSeconds,
       sets: _setsThisSession,
     );
   }
@@ -182,9 +184,7 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen> {
         context,
         MaterialPageRoute(
           builder: (context) => WorkoutCompleteScreen(
-            duration: Duration(
-              seconds: WorkoutProgressProvider.secondsForSets(_setsThisSession),
-            ),
+            duration: Duration(seconds: _elapsed.inSeconds),
             setsCompleted: _setsThisSession,
             totalSets: _playlist.length * _sets,
             caloriesBurned:
