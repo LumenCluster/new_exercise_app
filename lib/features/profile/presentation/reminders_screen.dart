@@ -19,15 +19,15 @@ class RemindersScreen extends StatefulWidget {
 
 class _RemindersScreenState extends State<RemindersScreen> {
   // Color Palette
-  static const backgroundColor = Color(0xFFF9F8F3);
-  static const primaryDark = Color(0xFF13221E);
+  static const backgroundColor = Color(0xFFF7F3E7);
+  static const primaryDark = Color(0xFF15271B);
   static const activeGreen = Color(0xFF1E4620);
   static const cardWhite = Colors.white;
-  static const textPrimary = Color(0xFF13221E);
-  static const textSecondary = Color(0xFF757575);
+  static const textPrimary = Color(0xFF15271B);
+  static const textSecondary = Color(0xFF64748B);
 
   // Custom Section Colors
-  static const greenIconBg = Color(0xFFEBF5E8);
+  static const greenIconBg = Color(0xFFEBF5DB);
   static const greenIconColor = Color(0xFF558B2F);
   static const greenTimeBg = Color(0xFFEFF7E6);
   static const greenTimeText = Color(0xFF43A047);

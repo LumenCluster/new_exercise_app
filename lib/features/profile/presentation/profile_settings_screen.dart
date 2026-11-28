@@ -31,14 +31,16 @@ class ProfileSettingsScreen extends StatefulWidget {
 
 class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
   // Theme Colors
-  static const backgroundColor = Color(0xFFF9F8F3);
-  static const primaryDark = Color(0xFF13221E);
-  static const activeGreen = Color(0xFF8CC63F);
-  static const activeGreenBg = Color(0xFFEBF5E8);
+  static const backgroundColor = Color(0xFFF7F3E7);
+  static const primaryDark = Color(0xFF15271B);
+  static const activeGreen = Color(0xFF95C637);
+  static const activeGreenBg = Color(0xFFEBF5DB);
   static const cardWhite = Colors.white;
-  static const textPrimary = Color(0xFF13221E);
-  static const textSecondary = Color(0xFF757575);
-  static const dividerColor = Color(0xFFF0F0EB);
+  static const textPrimary = Color(0xFF1E293B);
+  static const textSecondary = Color(0xFF64748B);
+  static const subtitleColor = Color(0xFF838383);
+  static const borderColor = Color(0xFFE2E8F0);
+  static const dividerColor = Color(0xFFE2E8F0);
 
   bool _settingsLoaded = false;
   bool _remindersEnabled = true;
@@ -50,9 +52,13 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
   bool _isPremium = false;
   bool _busy = false;
 
+  /// Editable copy of the profile so edits made here show immediately.
+  UserProfile? _profile;
+
   @override
   void initState() {
     super.initState();
+    _profile = widget.profile;
     _loadSettings();
   }
 
@@ -80,6 +86,205 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
     await FirestoreService().setCacheValue(key, value);
   }
 
+  /// Formats a weight/height without a trailing ".0".
+  String _numText(double? v) {
+    if (v == null) return '';
+    return v == v.roundToDouble() ? v.toInt().toString() : v.toString();
+  }
+
+  /// Opens the edit-profile sheet, or onboarding if there's no profile yet.
+  Future<void> _editProfile() async {
+    final profile = _profile;
+    if (profile == null) {
+      Navigator.push(context, MaterialPageRoute(builder: (_) => const ProfileInputScreen()));
+      return;
+    }
+
+    final nameCtrl = TextEditingController(text: profile.name ?? '');
+    final ageCtrl = TextEditingController(text: profile.age > 0 ? '${profile.age}' : '');
+    final heightCtrl = TextEditingController(text: _numText(profile.heightCm > 0 ? profile.heightCm : null));
+    final weightCtrl = TextEditingController(text: _numText(profile.currentWeightKg > 0 ? profile.currentWeightKg : null));
+    final targetCtrl = TextEditingController(text: _numText(profile.targetWeightKg));
+    Goal goal = profile.goal;
+    String? error;
+
+    await showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: backgroundColor,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+      builder: (sheetContext) {
+        return Padding(
+          padding: EdgeInsets.only(bottom: MediaQuery.of(sheetContext).viewInsets.bottom),
+          child: StatefulBuilder(
+            builder: (sheetContext, setSheet) => SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Center(
+                    child: Container(
+                      width: 40,
+                      height: 4,
+                      decoration: BoxDecoration(color: Colors.black12, borderRadius: BorderRadius.circular(2)),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  Text(context.tr('settings_edit_profile_title'),
+                      style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: textPrimary)),
+                  const SizedBox(height: 16),
+                  _editField(nameCtrl, context.tr('settings_edit_name'), TextInputType.text),
+                  const SizedBox(height: 12),
+                  _editField(ageCtrl, context.tr('label_age'), TextInputType.number),
+                  const SizedBox(height: 12),
+                  _editField(heightCtrl, context.tr('label_height'),
+                      const TextInputType.numberWithOptions(decimal: true), suffix: 'cm'),
+                  const SizedBox(height: 12),
+                  _editField(weightCtrl, context.tr('label_weight'),
+                      const TextInputType.numberWithOptions(decimal: true), suffix: 'kg'),
+                  const SizedBox(height: 12),
+                  _editField(targetCtrl, context.tr('label_target_weight'),
+                      const TextInputType.numberWithOptions(decimal: true), suffix: 'kg'),
+                  const SizedBox(height: 16),
+                  Text(context.tr('label_primary_goal'),
+                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: textSecondary)),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      for (final g in Goal.values) ...[
+                        Expanded(
+                          child: GestureDetector(
+                            onTap: () => setSheet(() => goal = g),
+                            child: Container(
+                              margin: const EdgeInsets.only(right: 8),
+                              padding: const EdgeInsets.symmetric(vertical: 10),
+                              decoration: BoxDecoration(
+                                color: goal == g ? activeGreenBg : cardWhite,
+                                borderRadius: BorderRadius.circular(12),
+                                border: Border.all(color: goal == g ? activeGreen : borderColor, width: 1.5),
+                              ),
+                              child: Text(
+                                context.tr('settings_goal_${g.name}'),
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.bold,
+                                  color: goal == g ? primaryDark : textSecondary,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                  if (error != null) ...[
+                    const SizedBox(height: 10),
+                    Text(error!, style: const TextStyle(fontSize: 11, color: Color(0xFFEF5350))),
+                  ],
+                  const SizedBox(height: 20),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton(
+                          onPressed: () => Navigator.of(sheetContext).pop(),
+                          child: Text(context.tr('common_cancel')),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: FilledButton(
+                          style: FilledButton.styleFrom(backgroundColor: primaryDark),
+                          onPressed: () {
+                            final age = int.tryParse(ageCtrl.text.trim());
+                            final height = double.tryParse(heightCtrl.text.trim());
+                            final weight = double.tryParse(weightCtrl.text.trim());
+                            final hasTarget = targetCtrl.text.trim().isNotEmpty;
+                            final target = hasTarget ? double.tryParse(targetCtrl.text.trim()) : null;
+                            if (age == null || age <= 0 || height == null || height <= 0 ||
+                                weight == null || weight <= 0 || (hasTarget && (target == null || target <= 0))) {
+                              setSheet(() => error = context.tr('settings_edit_invalid'));
+                              return;
+                            }
+                            Navigator.of(sheetContext).pop();
+                            _saveProfileEdits(
+                              name: nameCtrl.text.trim(),
+                              age: age,
+                              heightCm: height,
+                              currentWeightKg: weight,
+                              targetWeightKg: target,
+                              goal: goal,
+                            );
+                          },
+                          child: Text(context.tr('common_save')),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _editField(TextEditingController controller, String label, TextInputType type, {String? suffix}) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(label, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: textSecondary)),
+        const SizedBox(height: 6),
+        TextField(
+          controller: controller,
+          keyboardType: type,
+          decoration: InputDecoration(
+            isDense: true,
+            filled: true,
+            fillColor: cardWhite,
+            suffixText: suffix,
+            contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: borderColor)),
+            enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: borderColor)),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Future<void> _saveProfileEdits({
+    required String name,
+    required int age,
+    required double heightCm,
+    required double currentWeightKg,
+    required double? targetWeightKg,
+    required Goal goal,
+  }) async {
+    final profile = _profile;
+    if (profile == null) return;
+    final updated = UserProfile.fromJson({
+      ...profile.toJson(),
+      'name': name.isEmpty ? null : name,
+      'age': age,
+      'heightCm': heightCm,
+      'currentWeightKg': currentWeightKg,
+      'targetWeightKg': targetWeightKg,
+      'goal': goal.name,
+    });
+    setState(() => _profile = updated);
+    try {
+      await FirestoreService().saveProfile(updated);
+      if (!mounted) return;
+      _toast(context.tr('settings_profile_saved_toast'));
+    } catch (e) {
+      debugPrint('Save profile failed: $e');
+      if (!mounted) return;
+      _toast(context.tr('settings_profile_save_error'));
+    }
+  }
+
   void _toast(String message) {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
@@ -101,22 +306,22 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
             else
               SingleChildScrollView(
                 physics: const BouncingScrollPhysics(),
-                padding: const EdgeInsets.only(left: 18, right: 18, top: 12, bottom: 90),
+                padding: const EdgeInsets.only(left: 16, right: 16, top: 12, bottom: 90),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     _buildHeader(),
-                    const SizedBox(height: 16),
+                    const SizedBox(height: 24),
                     _buildUserProfileCard(),
-                    const SizedBox(height: 20),
+                    const SizedBox(height: 24),
 
                     // Preferences Section
                     _buildSectionTitle(context.tr('settings_section_preferences')),
-                    const SizedBox(height: 10),
+                    const SizedBox(height: 7),
                     _buildSettingsGroup([
                       _SettingsItem(
                         icon: Icons.notifications_outlined,
-                        iconBg: const Color(0xFFEBF5E8),
+                        iconBg: const Color(0xFFEBF5DB),
                         iconColor: activeGreen,
                         title: context.tr('settings_reminders_title'),
                         subtitle: context.tr('settings_reminders_subtitle'),
@@ -125,7 +330,7 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
                         onTap: () async {
                           await Navigator.push(
                             context,
-                            MaterialPageRoute(builder: (context) => RemindersScreen(profile: widget.profile)),
+                            MaterialPageRoute(builder: (context) => RemindersScreen(profile: _profile)),
                           );
                           // Reflect the master switch the user may have changed.
                           final enabled = await FirestoreService().getCacheValue('settings_reminders_enabled');
@@ -169,7 +374,7 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
 
                     // Account & Data Section
                     _buildSectionTitle(context.tr('settings_section_account_data')),
-                    const SizedBox(height: 10),
+                    const SizedBox(height: 7),
                     _buildSettingsGroup([
                       _SettingsItem(
                         icon: Icons.restart_alt_rounded,
@@ -192,7 +397,7 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
 
                     // Upgrade Section
                     _buildSectionTitle(context.tr('settings_section_upgrade')),
-                    const SizedBox(height: 10),
+                    const SizedBox(height: 7),
                     _buildSettingsGroup([
                       _SettingsItem(
                         icon: Icons.workspace_premium_outlined,
@@ -209,17 +414,17 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
                                   MaterialPageRoute(builder: (context) => const UpgradePremiumScreen()),
                                 ),
                         customWidget: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
                           decoration: BoxDecoration(
-                            color: _isPremium ? activeGreenBg : const Color(0xFFFFECB3),
-                            borderRadius: BorderRadius.circular(16),
+                            color: _isPremium ? activeGreenBg : const Color(0xFFFDEBC2),
+                            borderRadius: BorderRadius.circular(10),
                           ),
                           child: Text(
                             _isPremium ? context.tr('settings_active_badge') : context.tr('settings_upgrade_badge'),
                             style: TextStyle(
                               fontSize: 10,
                               fontWeight: FontWeight.bold,
-                              color: _isPremium ? activeGreen : const Color(0xFFE65100),
+                              color: _isPremium ? activeGreen : const Color(0xFFB26004),
                             ),
                           ),
                         ),
@@ -229,11 +434,11 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
 
                     // Support Section
                     _buildSectionTitle(context.tr('settings_section_support')),
-                    const SizedBox(height: 10),
+                    const SizedBox(height: 7),
                     _buildSettingsGroup([
                       _SettingsItem(
                         icon: Icons.star_border_rounded,
-                        iconBg: const Color(0xFFEBF5E8),
+                        iconBg: const Color(0xFFEBF5DB),
                         iconColor: activeGreen,
                         title: context.tr('settings_rate_us_title'),
                         subtitle: context.tr('settings_rate_us_subtitle'),
@@ -271,7 +476,7 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
               left: 18,
               right: 18,
               bottom: 16,
-              child: AppBottomNavBar(currentTab: AppTab.profile, profile: widget.profile),
+              child: AppBottomNavBar(currentTab: AppTab.profile, profile: _profile),
             ),
             if (_busy)
               Container(
@@ -459,7 +664,7 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
       await workoutProvider.load();
       await mealLogProvider.load();
       weeklyPlanProvider.clear();
-      final profile = widget.profile;
+      final profile = _profile;
       if (profile != null) {
         await mealPlanProvider.submitProfileAndGenerate(profile);
       }
@@ -674,37 +879,41 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
         const SizedBox(height: 2),
         Text(
           context.tr('settings_header_subtitle'),
-          style: const TextStyle(fontSize: 11, color: textSecondary),
+          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: textSecondary),
         ),
       ],
     );
   }
 
   Widget _buildUserProfileCard() {
-    final profile = widget.profile;
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: cardWhite,
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 50,
-            height: 50,
-            decoration: const BoxDecoration(color: activeGreenBg, shape: BoxShape.circle),
-            child: const Icon(Icons.person, color: primaryDark),
-          ),
-          const SizedBox(width: 14),
-          Expanded(
+    final profile = _profile;
+    return InkWell(
+      onTap: _editProfile,
+      borderRadius: BorderRadius.circular(16),
+      child: Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: cardWhite,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: borderColor),
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 60,
+              height: 60,
+              decoration: const BoxDecoration(color: activeGreenBg, shape: BoxShape.circle),
+              child: const Icon(Icons.person, size: 30, color: primaryDark),
+            ),
+            const SizedBox(width: 18),
+            Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   profile?.name ?? context.tr('settings_guest_name'),
                   style: const TextStyle(
-                    fontSize: 15,
+                    fontSize: 14,
                     fontWeight: FontWeight.bold,
                     color: textPrimary,
                   ),
@@ -714,27 +923,27 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
                   profile != null
                       ? context.tr('settings_goal_label', {'goal': profile.goal.name.toUpperCase()})
                       : context.tr('settings_complete_profile'),
-                  style: const TextStyle(fontSize: 10, color: textSecondary),
+                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: Color(0xFF6F6F6F)),
                 ),
                 if (_isPremium) ...[
                   const SizedBox(height: 6),
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                     decoration: BoxDecoration(
-                      color: activeGreenBg,
-                      borderRadius: BorderRadius.circular(12),
+                      color: const Color(0xFFEBF1DD),
+                      borderRadius: BorderRadius.circular(6),
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Icon(Icons.workspace_premium, size: 12, color: activeGreen),
+                        const Icon(Icons.workspace_premium, size: 12, color: Color(0xFF648B2E)),
                         const SizedBox(width: 4),
                         Text(
                           context.tr('settings_premium_badge'),
                           style: const TextStyle(
-                            fontSize: 9,
+                            fontSize: 10,
                             fontWeight: FontWeight.bold,
-                            color: activeGreen,
+                            color: Color(0xFF648B2E),
                           ),
                         ),
                       ],
@@ -744,7 +953,9 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
               ],
             ),
           ),
-        ],
+            const Icon(Icons.edit_outlined, size: 18, color: textSecondary),
+          ],
+        ),
       ),
     );
   }
@@ -753,9 +964,9 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
     return Text(
       title,
       style: const TextStyle(
-        fontSize: 13,
+        fontSize: 14,
         fontWeight: FontWeight.bold,
-        color: textPrimary,
+        color: Colors.black,
       ),
     );
   }
@@ -764,7 +975,8 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
     return Container(
       decoration: BoxDecoration(
         color: cardWhite,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: borderColor),
       ),
       child: Column(
         children: List.generate(items.length, (index) {
@@ -776,21 +988,21 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
               InkWell(
                 onTap: item.onTap,
                 borderRadius: BorderRadius.vertical(
-                  top: index == 0 ? const Radius.circular(20) : Radius.zero,
-                  bottom: isLast ? const Radius.circular(20) : Radius.zero,
+                  top: index == 0 ? const Radius.circular(16) : Radius.zero,
+                  bottom: isLast ? const Radius.circular(16) : Radius.zero,
                 ),
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
                   child: Row(
                     children: [
                       Container(
-                        width: 36,
-                        height: 36,
+                        width: 32,
+                        height: 32,
                         decoration: BoxDecoration(
                           color: item.iconBg,
                           shape: BoxShape.circle,
                         ),
-                        child: Icon(item.icon, size: 18, color: item.iconColor),
+                        child: Icon(item.icon, size: 16, color: item.iconColor),
                       ),
                       const SizedBox(width: 12),
                       Expanded(
@@ -801,16 +1013,17 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
                               item.title,
                               style: const TextStyle(
                                 fontSize: 12,
-                                fontWeight: FontWeight.bold,
-                                color: textPrimary,
+                                fontWeight: FontWeight.w600,
+                                color: Colors.black,
                               ),
                             ),
-                            const SizedBox(height: 2),
+                            const SizedBox(height: 4),
                             Text(
                               item.subtitle,
                               style: const TextStyle(
-                                fontSize: 9,
-                                color: textSecondary,
+                                fontSize: 10,
+                                fontWeight: FontWeight.w500,
+                                color: subtitleColor,
                               ),
                             ),
                           ],
@@ -841,7 +1054,7 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
               ),
               if (!isLast)
                 const Padding(
-                  padding: EdgeInsets.only(left: 62, right: 14),
+                  padding: EdgeInsets.symmetric(horizontal: 12),
                   child: Divider(height: 1, thickness: 1, color: dividerColor),
                 ),
             ],

@@ -53,6 +53,16 @@ class WorkoutProgressProvider extends ChangeNotifier {
   /// calories burned from active time and body weight.
   static const _workoutMet = 6.0;
 
+  /// Active effort time credited for one completed set (a video play-through
+  /// plus its working window). Calories burned are estimated from the number
+  /// of sets completed × this, so the estimate grows with each set rather
+  /// than with idle wall-clock time.
+  static const activeSecondsPerSet = 45;
+
+  /// Estimated reps performed in one set — the app tracks sets, not reps, so
+  /// this turns a set count into an approximate rep count for display.
+  static const repsPerSet = 12;
+
   int exerciseCount = 0;
   int setsPlayed = 0;
   bool loaded = false;
@@ -169,6 +179,17 @@ class WorkoutProgressProvider extends ChangeNotifier {
   /// Estimated calories burned in [durationSeconds] of training.
   static int kcalBurned(int durationSeconds, double weightKg) =>
       (_workoutMet * weightKg * durationSeconds / 3600).round();
+
+  /// Estimated calories burned for [sets] completed sets at [weightKg].
+  /// This is the figure shown across the app, so the burn reflects the sets
+  /// the user actually completed.
+  static int kcalForSets(int sets, double weightKg) =>
+      kcalBurned(sets * activeSecondsPerSet, weightKg);
+
+  /// Estimated active workout time (seconds) for [sets] completed sets. Based
+  /// on the sets actually done, not wall-clock time the player was open, so
+  /// skipped/unwatched videos don't inflate the duration.
+  static int secondsForSets(int sets) => sets * activeSecondsPerSet;
 
   Future<void> load() async {
     final service = FirestoreService();

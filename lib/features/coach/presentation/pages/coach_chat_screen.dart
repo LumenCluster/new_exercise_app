@@ -1,20 +1,22 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:untitled/core/constants/app_colors.dart';
 import 'package:untitled/features/coach/domain/entities/chat_message.dart';
 import 'package:untitled/features/coach/domain/repositories/coach_repository.dart';
 import 'package:untitled/core/localization/app_localizations.dart';
 
+// Values from the Figma "ai-chat-screen" frame (375:2403).
 class _ChatColors {
-  static const background = Color(0xFFF9F8F3);
-  static const primaryDark = Color(0xFF1B2A26);
-  static const userBubble = Color(0xFF1F3B2D);
+  static const background = AppColors.background; // #F7F3E7
+  static const primaryDark = AppColors.primary; // #15271B
+  static const userBubble = AppColors.primary; // #15271B
   static const cardWhite = Colors.white;
-  static const textPrimary = Color(0xFF1B2A26);
-  static const textSecondary = Color(0xFF757575);
-  static const activeGreen = Color(0xFF4CAF50);
-  static const badgeBg = Color(0xFFE6F4E1);
-  static const badgeText = Color(0xFF3E7D2B);
-  static const border = Color(0xFFE6E6E0);
+  static const textPrimary = AppColors.textDark; // #1E293B
+  static const textSecondary = AppColors.textSecondary; // #64748B
+  static const activeGreen = AppColors.accentGreen; // #95C637
+  static const badgeBg = AppColors.selection; // #EBF5DB
+  static const badgeText = AppColors.primary; // #15271B
+  static const border = AppColors.border; // #E2E8F0
 }
 
 /// Shared chat UI for both the Fitness Coach and the AI Nutrition Coach —
@@ -154,10 +156,28 @@ class _CoachChatScreenState extends State<CoachChatScreen> {
       surfaceTintColor: Colors.transparent,
       elevation: 0,
       foregroundColor: _ChatColors.textPrimary,
-      titleSpacing: 0,
-      leading: IconButton(
-        icon: const Icon(Icons.arrow_back_rounded),
-        onPressed: () => Navigator.of(context).maybePop(),
+      titleSpacing: 12,
+      automaticallyImplyLeading: false,
+      toolbarHeight: 64,
+      shape: const Border(bottom: BorderSide(color: _ChatColors.border)),
+      leadingWidth: 70,
+      leading: Padding(
+        padding: const EdgeInsets.only(left: 16),
+        child: Center(
+          child: GestureDetector(
+            onTap: () => Navigator.of(context).maybePop(),
+            child: Container(
+              width: 38,
+              height: 38,
+              decoration: BoxDecoration(
+                color: Colors.white,
+                shape: BoxShape.circle,
+                border: Border.all(color: _ChatColors.border),
+              ),
+              child: const Icon(Icons.arrow_back_rounded, size: 18, color: _ChatColors.textPrimary),
+            ),
+          ),
+        ),
       ),
       title: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -169,35 +189,23 @@ class _CoachChatScreenState extends State<CoachChatScreen> {
                 child: Text(
                   widget.title,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                  style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: _ChatColors.textPrimary),
                 ),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: 6),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                 decoration: BoxDecoration(
                   color: _ChatColors.badgeBg,
-                  borderRadius: BorderRadius.circular(6),
+                  borderRadius: BorderRadius.circular(4),
                 ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Container(
-                      width: 5,
-                      height: 5,
-                      decoration: const BoxDecoration(color: _ChatColors.badgeText, shape: BoxShape.circle),
-                    ),
-                    const SizedBox(width: 4),
-                    Text(
-                      context.tr('coach_badge'),
-                      style: const TextStyle(
-                        fontSize: 9,
-                        fontWeight: FontWeight.bold,
-                        color: _ChatColors.badgeText,
-                        letterSpacing: 0.4,
-                      ),
-                    ),
-                  ],
+                child: Text(
+                  context.tr('coach_badge').toUpperCase(),
+                  style: const TextStyle(
+                    fontSize: 9,
+                    fontWeight: FontWeight.bold,
+                    color: _ChatColors.badgeText,
+                  ),
                 ),
               ),
             ],
@@ -206,14 +214,14 @@ class _CoachChatScreenState extends State<CoachChatScreen> {
           Row(
             children: [
               Container(
-                width: 7,
-                height: 7,
+                width: 6,
+                height: 6,
                 decoration: const BoxDecoration(color: _ChatColors.activeGreen, shape: BoxShape.circle),
               ),
-              const SizedBox(width: 5),
+              const SizedBox(width: 4),
               Text(
                 context.tr('coach_active_now'),
-                style: const TextStyle(fontSize: 11, color: _ChatColors.activeGreen, fontWeight: FontWeight.w500),
+                style: const TextStyle(fontSize: 12, color: _ChatColors.textSecondary, fontWeight: FontWeight.w500),
               ),
             ],
           ),
@@ -226,13 +234,13 @@ class _CoachChatScreenState extends State<CoachChatScreen> {
     return ClipOval(
       child: Image.asset(
         widget.avatarAsset,
-        width: 36,
-        height: 36,
+        width: 44,
+        height: 44,
         fit: BoxFit.cover,
         errorBuilder: (_, _, _) => CircleAvatar(
-          radius: 18,
+          radius: 22,
           backgroundColor: widget.accentColor.withValues(alpha: 0.15),
-          child: Icon(widget.icon, size: 18, color: widget.accentColor),
+          child: Icon(widget.icon, size: 22, color: widget.accentColor),
         ),
       ),
     );
@@ -240,23 +248,24 @@ class _CoachChatScreenState extends State<CoachChatScreen> {
 
   Widget _buildBubble(ChatMessage message) {
     final isUser = message.role == ChatRole.user;
-    final maxWidth = MediaQuery.of(context).size.width * 0.68;
 
     final bubble = Container(
-      padding: const EdgeInsets.fromLTRB(14, 12, 14, 8),
-      constraints: BoxConstraints(maxWidth: maxWidth),
+      padding: const EdgeInsets.all(14),
+      constraints: const BoxConstraints(maxWidth: 280),
       decoration: BoxDecoration(
         color: isUser ? _ChatColors.userBubble : _ChatColors.cardWhite,
         borderRadius: BorderRadius.only(
-          topLeft: Radius.circular(isUser ? 16 : 4),
-          topRight: Radius.circular(isUser ? 4 : 16),
-          bottomLeft: const Radius.circular(16),
-          bottomRight: const Radius.circular(16),
+          topLeft: Radius.circular(isUser ? 20 : 4),
+          topRight: const Radius.circular(20),
+          bottomLeft: const Radius.circular(20),
+          bottomRight: Radius.circular(isUser ? 4 : 20),
         ),
         border: isUser ? null : Border.all(color: _ChatColors.border),
-        boxShadow: isUser
-            ? null
-            : [BoxShadow(color: Colors.black.withValues(alpha: 0.03), blurRadius: 6, offset: const Offset(0, 2))],
+        boxShadow: [
+          isUser
+              ? const BoxShadow(color: Color(0x0F15271B), blurRadius: 4, offset: Offset(0, 4))
+              : const BoxShadow(color: Color(0x050F172A), blurRadius: 3, offset: Offset(0, 2)),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.end,
@@ -267,9 +276,9 @@ class _CoachChatScreenState extends State<CoachChatScreen> {
             child: Text(
               message.text,
               style: TextStyle(
-                fontSize: 13,
+                fontSize: 14,
                 color: isUser ? Colors.white : _ChatColors.textPrimary,
-                height: 1.4,
+                height: 20 / 14,
               ),
             ),
           ),
@@ -278,8 +287,8 @@ class _CoachChatScreenState extends State<CoachChatScreen> {
             Text(
               _formatTime(message.sentAt!),
               style: TextStyle(
-                fontSize: 9,
-                color: isUser ? Colors.white60 : _ChatColors.textSecondary,
+                fontSize: 10,
+                color: isUser ? const Color(0x8FFFFFFF) : _ChatColors.textSecondary,
               ),
             ),
           ],
@@ -288,13 +297,13 @@ class _CoachChatScreenState extends State<CoachChatScreen> {
     );
 
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8),
+      padding: const EdgeInsets.symmetric(vertical: 9),
       child: Row(
         mainAxisAlignment: isUser ? MainAxisAlignment.end : MainAxisAlignment.start,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: isUser
             ? [bubble]
-            : [_buildAvatar(), const SizedBox(width: 10), bubble],
+            : [_buildAvatar(), const SizedBox(width: 12), Flexible(child: bubble)],
       ),
     );
   }
@@ -306,7 +315,7 @@ class _CoachChatScreenState extends State<CoachChatScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           _buildAvatar(),
-          const SizedBox(width: 10),
+          const SizedBox(width: 12),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
             decoration: BoxDecoration(
@@ -314,9 +323,9 @@ class _CoachChatScreenState extends State<CoachChatScreen> {
               border: Border.all(color: _ChatColors.border),
               borderRadius: const BorderRadius.only(
                 topLeft: Radius.circular(4),
-                topRight: Radius.circular(16),
-                bottomLeft: Radius.circular(16),
-                bottomRight: Radius.circular(16),
+                topRight: Radius.circular(20),
+                bottomLeft: Radius.circular(20),
+                bottomRight: Radius.circular(20),
               ),
             ),
             child: const SizedBox(
@@ -331,33 +340,36 @@ class _CoachChatScreenState extends State<CoachChatScreen> {
   }
 
   Widget _buildSuggestions() {
-    return SizedBox(
-      height: 44,
-      child: ListView.separated(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-        itemCount: widget.suggestions.length,
-        separatorBuilder: (_, _) => const SizedBox(width: 8),
-        itemBuilder: (context, index) {
-          final suggestion = widget.suggestions[index];
-          return Material(
-            color: _ChatColors.cardWhite,
-            shape: const StadiumBorder(side: BorderSide(color: _ChatColors.border)),
-            child: InkWell(
-              customBorder: const StadiumBorder(),
-              onTap: _sending ? null : () => _send(suggestion),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 14),
-                child: Center(
-                  child: Text(
-                    suggestion,
-                    style: const TextStyle(fontSize: 12, color: _ChatColors.textPrimary, fontWeight: FontWeight.w500),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+      child: Align(
+        alignment: Alignment.centerLeft,
+        child: Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final suggestion in widget.suggestions)
+              Material(
+                color: _ChatColors.cardWhite,
+                shape: const StadiumBorder(side: BorderSide(color: _ChatColors.border)),
+                child: InkWell(
+                  customBorder: const StadiumBorder(),
+                  onTap: _sending ? null : () => _send(suggestion),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                    child: Text(
+                      suggestion,
+                      style: const TextStyle(
+                        fontSize: 13,
+                        color: AppColors.primary,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
                   ),
                 ),
               ),
-            ),
-          );
-        },
+          ],
+        ),
       ),
     );
   }
@@ -366,20 +378,26 @@ class _CoachChatScreenState extends State<CoachChatScreen> {
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
       child: Container(
-        padding: const EdgeInsets.all(6),
+        padding: const EdgeInsets.all(8),
         decoration: BoxDecoration(
           color: _ChatColors.cardWhite,
-          borderRadius: BorderRadius.circular(30),
+          borderRadius: BorderRadius.circular(32),
           border: Border.all(color: _ChatColors.border),
+          boxShadow: const [BoxShadow(color: Color(0x050F172A), blurRadius: 6, offset: Offset(0, 4))],
         ),
         child: Row(
           children: [
-            const CircleAvatar(
-              radius: 16,
-              backgroundColor: _ChatColors.badgeBg,
-              child: Icon(Icons.add_rounded, color: _ChatColors.badgeText, size: 18),
+            Container(
+              width: 36,
+              height: 36,
+              decoration: BoxDecoration(
+                color: _ChatColors.badgeBg,
+                shape: BoxShape.circle,
+                border: Border.all(color: _ChatColors.border),
+              ),
+              child: const Icon(Icons.add_rounded, color: _ChatColors.badgeText, size: 16),
             ),
-            const SizedBox(width: 8),
+            const SizedBox(width: 12),
             Expanded(
               child: TextField(
                 controller: _inputController,
@@ -389,18 +407,23 @@ class _CoachChatScreenState extends State<CoachChatScreen> {
                   isDense: true,
                   border: InputBorder.none,
                   hintText: context.tr('coach_input_hint'),
-                  hintStyle: const TextStyle(fontSize: 13, color: _ChatColors.textSecondary),
+                  hintStyle: const TextStyle(fontSize: 14, color: _ChatColors.textSecondary),
                 ),
-                style: const TextStyle(fontSize: 13),
+                style: const TextStyle(fontSize: 14, color: _ChatColors.textPrimary),
               ),
             ),
-            const SizedBox(width: 8),
+            const SizedBox(width: 12),
             GestureDetector(
               onTap: _send,
-              child: const CircleAvatar(
-                radius: 20,
-                backgroundColor: _ChatColors.userBubble,
-                child: Icon(Icons.send_rounded, color: Colors.white, size: 17),
+              child: Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(
+                  color: _ChatColors.userBubble,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: _ChatColors.border),
+                ),
+                child: const Icon(Icons.send_rounded, color: Colors.white, size: 16),
               ),
             ),
           ],

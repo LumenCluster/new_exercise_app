@@ -10,9 +10,9 @@ import '../../features/dashboard/presentation/dashboard_screen.dart';
 import '../localization/app_localizations.dart';
 
 class _NavColors {
-  static const primaryDark = Color(0xFF1B2A26);
+  static const primaryDark = Color(0xFF15271B);
   static const cardWhite = Colors.white;
-  static const textSecondary = Color(0xFF757575);
+  static const textSecondary = Color(0xFF64748B);
 }
 
 enum AppTab { home, discover, plan, report, profile }

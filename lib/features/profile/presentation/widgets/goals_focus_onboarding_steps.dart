@@ -5,12 +5,12 @@ import 'onboarding_steps.dart' show BodyShapeStep;
 
 // --- Shared Theme Colors ---
 class GoalsColors {
-  static const background = Color(0xFFF9F8F3);
-  static const primaryDark = Color(0xFF1B2A26);
-  static const activeGreen = Color(0xFF8CC63F);
-  static const activeBgGreen = Color(0xFFEBF5E8);
-  static const textPrimary = Color(0xFF1B2A26);
-  static const textSecondary = Color(0xFF757575);
+  static const background = Color(0xFFF7F3E7);
+  static const primaryDark = Color(0xFF15271B);
+  static const activeGreen = Color(0xFF95C637);
+  static const activeBgGreen = Color(0xFFEBF5DB);
+  static const textPrimary = Color(0xFF15271B);
+  static const textSecondary = Color(0xFF64748B);
 }
 
 // --- Common Step Header ---

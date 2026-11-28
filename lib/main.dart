@@ -3,6 +3,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:provider/provider.dart';
 import 'package:http/http.dart' as http;
 import 'package:firebase_core/firebase_core.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'features/meal_plan/data/datasources/meal_remote_data_source.dart';
 import 'features/meal_plan/data/repositories/meal_repository_impl.dart';
 import 'features/meal_plan/domain/repositories/meal_repository.dart';
@@ -104,6 +105,8 @@ class MealPlannerApp extends StatelessWidget {
         ),
         scaffoldBackgroundColor: AppColors.background,
         useMaterial3: true,
+        textTheme: GoogleFonts.manropeTextTheme(),
+        primaryTextTheme: GoogleFonts.manropeTextTheme(),
         elevatedButtonTheme: ElevatedButtonThemeData(
           style: ElevatedButton.styleFrom(
             backgroundColor: AppColors.primary,

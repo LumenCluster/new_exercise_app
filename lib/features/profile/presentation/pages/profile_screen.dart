@@ -4,11 +4,11 @@ import '../../../../core/widgets/app_bottom_nav_bar.dart';
 import '../../domain/entities/user_profile.dart';
 
 class _ProfileColors {
-  static const background = Color(0xFFF9F8F3);
-  static const primaryDark = Color(0xFF1B2A26);
+  static const background = Color(0xFFF7F3E7);
+  static const primaryDark = Color(0xFF15271B);
   static const cardWhite = Colors.white;
-  static const textPrimary = Color(0xFF1B2A26);
-  static const textSecondary = Color(0xFF757575);
+  static const textPrimary = Color(0xFF15271B);
+  static const textSecondary = Color(0xFF64748B);
 }
 
 /// Read-only summary of the signed-in profile, reachable from the

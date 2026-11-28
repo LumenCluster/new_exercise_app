@@ -6,13 +6,13 @@ import '../../../exercises/domain/entities/workout_video.dart';
 import '../../../exercises/presentation/active_workout_screen.dart';
 import '../../../tracking/presentation/providers/workout_progress_provider.dart';
 
-const _primaryDark = Color(0xFF1B2A26);
+const _primaryDark = Color(0xFF15271B);
 const _heroDark = Color(0xFF14231C);
 const _heroWarm = Color(0xFF5A4632);
-const _activeGreen = Color(0xFF8CC63F);
+const _activeGreen = Color(0xFF95C637);
 const _rowGrey = Color(0xFFF1F1EF);
-const _textPrimary = Color(0xFF1B2A26);
-const _textSecondary = Color(0xFF757575);
+const _textPrimary = Color(0xFF15271B);
+const _textSecondary = Color(0xFF64748B);
 
 /// A workout category chip and the Firebase Storage folder its exercises
 /// are listed from.

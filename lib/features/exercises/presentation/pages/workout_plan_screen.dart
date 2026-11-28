@@ -16,13 +16,13 @@ import '../../domain/entities/workout_video.dart';
 import '../active_workout_screen.dart';
 
 class _PlanColors {
-  static const background = Color(0xFFF9F8F3);
-  static const primaryDark = Color(0xFF1B2A26);
-  static const activeGreen = Color(0xFF8CC63F);
-  static const activeBgGreen = Color(0xFFEBF5E8);
+  static const background = Color(0xFFF7F3E7);
+  static const primaryDark = Color(0xFF15271B);
+  static const activeGreen = Color(0xFF95C637);
+  static const activeBgGreen = Color(0xFFEBF5DB);
   static const cardWhite = Colors.white;
-  static const textPrimary = Color(0xFF1B2A26);
-  static const textSecondary = Color(0xFF757575);
+  static const textPrimary = Color(0xFF15271B);
+  static const textSecondary = Color(0xFF64748B);
   static const cardLightBg = Color(0xFFEFEFE9);
 }
 
@@ -552,7 +552,7 @@ class _WorkoutPlanScreenState extends State<WorkoutPlanScreen> {
               _buildNutrientItem(
                 icon: Icons.local_fire_department_outlined,
                 iconColor: const Color(0xFF6B8E23),
-                bgColor: const Color(0xFFEBF5E8),
+                bgColor: const Color(0xFFEBF5DB),
                 label: context.tr('exercises_calories_label'),
                 value: hasData ? "$calories Kcal" : "—",
               ),
@@ -837,6 +837,11 @@ class _WorkoutPlanScreenState extends State<WorkoutPlanScreen> {
     }
 
     final subtitle = '${ActiveWorkoutScreen.setsPerExercise} ${context.tr('common_sets')}';
+    // Highlight only the exercises already completed today. The provider tracks
+    // the total sets played today; each exercise is setsPerExercise sets, so
+    // this many exercises (in order) count as done.
+    final completedCount = context.watch<WorkoutProgressProvider>().setsPlayed ~/
+        ActiveWorkoutScreen.setsPerExercise;
 
     return SizedBox(
       height: 160,
@@ -846,7 +851,7 @@ class _WorkoutPlanScreenState extends State<WorkoutPlanScreen> {
         itemCount: _videos.length,
         itemBuilder: (context, index) {
           final workout = _videos[index];
-          final isActive = index < 2;
+          final isActive = index < completedCount;
 
           return GestureDetector(
             onTap: () => _startWorkout(index),
@@ -910,39 +915,185 @@ class _WorkoutPlanScreenState extends State<WorkoutPlanScreen> {
     );
   }
 
-  // Built-in Rest Days Banner
+  // Built-in Rest Days Banner — tap to see the weekly rest/workout breakdown.
   Widget _buildRestDaysCard() {
+    return GestureDetector(
+      onTap: _showRestDaysSheet,
+      child: Container(
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: _PlanColors.cardWhite,
+          borderRadius: BorderRadius.circular(18),
+        ),
+        child: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: _PlanColors.background,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: const Icon(Icons.self_improvement, color: _PlanColors.primaryDark, size: 20),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    context.tr('exercises_rest_days_title'),
+                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: _PlanColors.textPrimary),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    context.tr('exercises_rest_days_subtitle'),
+                    style: const TextStyle(fontSize: 9, color: _PlanColors.textSecondary),
+                  ),
+                ],
+              ),
+            ),
+            const Icon(Icons.chevron_right_rounded, size: 20, color: _PlanColors.textSecondary),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// Weekdays the plan keeps as built-in rest days (2 per week).
+  static const _restWeekdays = {DateTime.wednesday, DateTime.sunday};
+
+  static const _weekdayFullKeys = [
+    'exercises_weekday_monday', 'exercises_weekday_tuesday', 'exercises_weekday_wednesday',
+    'exercises_weekday_thursday', 'exercises_weekday_friday', 'exercises_weekday_saturday', 'exercises_weekday_sunday',
+  ];
+
+  void _showRestDaysSheet() {
+    final todayWeekday = DateTime.now().weekday;
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: _PlanColors.background,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+      builder: (sheetContext) {
+        return SafeArea(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Center(
+                  child: Container(
+                    width: 40,
+                    height: 4,
+                    decoration: BoxDecoration(color: Colors.black12, borderRadius: BorderRadius.circular(2)),
+                  ),
+                ),
+                const SizedBox(height: 18),
+                Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(color: _PlanColors.activeBgGreen, borderRadius: BorderRadius.circular(12)),
+                      child: const Icon(Icons.self_improvement, color: _PlanColors.primaryDark, size: 22),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        context.tr('exercises_rest_sheet_title'),
+                        style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: _PlanColors.textPrimary),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  context.tr('exercises_rest_sheet_body'),
+                  style: const TextStyle(fontSize: 12, height: 1.4, color: _PlanColors.textSecondary),
+                ),
+                const SizedBox(height: 16),
+                for (int i = 0; i < 7; i++) ...[
+                  _restDayRow(weekday: i + 1, isToday: i + 1 == todayWeekday),
+                  if (i < 6) const SizedBox(height: 8),
+                ],
+                const SizedBox(height: 20),
+                SizedBox(
+                  width: double.infinity,
+                  height: 48,
+                  child: ElevatedButton(
+                    onPressed: () => Navigator.of(sheetContext).pop(),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: _PlanColors.primaryDark,
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+                    ),
+                    child: Text(
+                      context.tr('exercises_rest_sheet_got_it'),
+                      style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _restDayRow({required int weekday, required bool isToday}) {
+    final isRest = _restWeekdays.contains(weekday);
     return Container(
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
         color: _PlanColors.cardWhite,
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(14),
+        border: isToday ? Border.all(color: _PlanColors.activeGreen, width: 1.5) : null,
       ),
       child: Row(
         children: [
-          Container(
-            padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(
-              color: _PlanColors.background,
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: const Icon(Icons.self_improvement, color: _PlanColors.primaryDark, size: 20),
+          Icon(
+            isRest ? Icons.self_improvement : Icons.fitness_center,
+            size: 18,
+            color: isRest ? _PlanColors.textSecondary : _PlanColors.primaryDark,
           ),
           const SizedBox(width: 12),
           Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+            child: Row(
               children: [
-                Text(
-                  context.tr('exercises_rest_days_title'),
-                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: _PlanColors.textPrimary),
+                Flexible(
+                  child: Text(
+                    context.tr(_weekdayFullKeys[weekday - 1]),
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: _PlanColors.textPrimary),
+                  ),
                 ),
-                const SizedBox(height: 2),
-                Text(
-                  context.tr('exercises_rest_days_subtitle'),
-                  style: const TextStyle(fontSize: 9, color: _PlanColors.textSecondary),
-                ),
+                if (isToday) ...[
+                  const SizedBox(width: 6),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                    decoration: BoxDecoration(color: _PlanColors.activeGreen, borderRadius: BorderRadius.circular(6)),
+                    child: Text(
+                      context.tr('exercises_today_label'),
+                      style: const TextStyle(fontSize: 8, fontWeight: FontWeight.bold, color: Colors.white),
+                    ),
+                  ),
+                ],
               ],
+            ),
+          ),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+            decoration: BoxDecoration(
+              color: isRest ? _PlanColors.cardLightBg : _PlanColors.activeBgGreen,
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Text(
+              context.tr(isRest ? 'exercises_rest_day_label' : 'exercises_workout_day_label'),
+              style: TextStyle(
+                fontSize: 10,
+                fontWeight: FontWeight.bold,
+                color: isRest ? _PlanColors.textSecondary : _PlanColors.primaryDark,
+              ),
             ),
           ),
         ],

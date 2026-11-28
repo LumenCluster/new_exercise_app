@@ -5,6 +5,14 @@ const Map<String, Map<String, String>> profileDict = {
 
   'settings_guest_name': {'en': 'Guest', 'es': 'Invitado', 'fr': 'Invité', 'de': 'Gast', 'hi': 'अतिथि'},
   'settings_goal_label': {'en': 'Goal: {goal}', 'es': 'Objetivo: {goal}', 'fr': 'Objectif : {goal}', 'de': 'Ziel: {goal}', 'hi': 'लक्ष्य: {goal}'},
+  'settings_edit_profile_title': {'en': 'Edit Profile', 'es': 'Editar Perfil', 'fr': 'Modifier le Profil', 'de': 'Profil Bearbeiten', 'hi': 'प्रोफ़ाइल संपादित करें'},
+  'settings_edit_name': {'en': 'Name', 'es': 'Nombre', 'fr': 'Nom', 'de': 'Name', 'hi': 'नाम'},
+  'settings_edit_invalid': {'en': 'Please enter valid values.', 'es': 'Introduce valores válidos.', 'fr': 'Veuillez saisir des valeurs valides.', 'de': 'Bitte gültige Werte eingeben.', 'hi': 'कृपया मान्य मान दर्ज करें।'},
+  'settings_goal_lose': {'en': 'Lose', 'es': 'Perder', 'fr': 'Perdre', 'de': 'Abnehmen', 'hi': 'घटाएं'},
+  'settings_goal_gain': {'en': 'Gain', 'es': 'Ganar', 'fr': 'Prendre', 'de': 'Zunehmen', 'hi': 'बढ़ाएं'},
+  'settings_goal_maintain': {'en': 'Maintain', 'es': 'Mantener', 'fr': 'Maintenir', 'de': 'Halten', 'hi': 'बनाए रखें'},
+  'settings_profile_saved_toast': {'en': 'Profile updated', 'es': 'Perfil actualizado', 'fr': 'Profil mis à jour', 'de': 'Profil aktualisiert', 'hi': 'प्रोफ़ाइल अपडेट हुई'},
+  'settings_profile_save_error': {'en': "Couldn't save the profile.", 'es': 'No se pudo guardar el perfil.', 'fr': "Impossible d'enregistrer le profil.", 'de': 'Profil konnte nicht gespeichert werden.', 'hi': 'प्रोफ़ाइल सहेजी नहीं जा सकी।'},
   'settings_complete_profile': {'en': 'Complete your profile to get started', 'es': 'Completa tu perfil para empezar', 'fr': 'Complétez votre profil pour commencer', 'de': 'Vervollständige dein Profil, um loszulegen', 'hi': 'शुरू करने के लिए अपनी प्रोफ़ाइल पूरी करें'},
   'settings_premium_badge': {'en': 'Premium', 'es': 'Premium', 'fr': 'Premium', 'de': 'Premium', 'hi': 'प्रीमियम'},
 

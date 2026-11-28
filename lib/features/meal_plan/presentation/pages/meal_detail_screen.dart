@@ -1,21 +1,24 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:untitled/core/constants/app_colors.dart';
 import 'package:untitled/core/database/firestore_service.dart';
 import 'package:untitled/core/localization/app_localizations.dart';
 import 'package:untitled/features/meal_plan/domain/entities/meal.dart';
 import 'package:untitled/features/tracking/presentation/providers/meal_log_provider.dart';
 
+// Values from the Figma "meal-detail" frame (375:2607).
 class _RecipeColors {
-  static const background = Colors.white;
-  static const primaryDark = Color(0xFF14261C);
-  static const activeGreen = Color(0xFF8CC63F);
-  static const greenBg = Color(0xFFEBF5E8);
-  static const chipGrey = Color(0xFFF1F3F6);
-  static const iconBeige = Color(0xFFF7F1E3);
-  static const divider = Color(0xFFEFF1F4);
-  static const textPrimary = Color(0xFF1B2A26);
-  static const textSecondary = Color(0xFF757575);
+  static const background = AppColors.background; // page #F7F3E7
+  static const card = Colors.white;
+  static const primaryDark = AppColors.primary; // #15271B
+  static const activeGreen = Color(0xFF9BC63D);
+  static const greenBg = AppColors.selection; // #EBF5DB
+  static const chipGrey = Color(0xFFF1F5F9);
+  static const iconBeige = AppColors.background; // #F7F3E7
+  static const divider = AppColors.border; // #E2E8F0
+  static const textPrimary = AppColors.textDark; // #1E293B
+  static const textSecondary = AppColors.textSecondary; // #64748B
 }
 
 /// Full recipe for one meal: photo header, calories, macros, ingredients,
@@ -33,7 +36,7 @@ class MealDetailScreen extends StatefulWidget {
 }
 
 class _MealDetailScreenState extends State<MealDetailScreen> {
-  static const _headerHeight = 300.0;
+  static const _headerHeight = 280.0;
 
   bool _favorite = false;
   bool _logged = false;
@@ -87,29 +90,27 @@ class _MealDetailScreenState extends State<MealDetailScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             _buildHeader(),
-            // Content sheet overlaps the photo slightly with rounded corners.
-            Transform.translate(
-              offset: const Offset(0, -24),
-              child: Container(
-                decoration: const BoxDecoration(
-                  color: _RecipeColors.background,
-                  borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-                ),
-                padding: const EdgeInsets.fromLTRB(20, 22, 20, 12),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    _buildTitleBlock(),
-                    const SizedBox(height: 20),
-                    _buildMacros(),
-                    const SizedBox(height: 22),
-                    _buildIngredients(),
-                    const SizedBox(height: 22),
-                    _buildInstructions(),
-                    const SizedBox(height: 24),
-                    _buildLogButton(),
-                  ],
-                ),
+            // White details card with rounded top corners, directly below the photo.
+            Container(
+              width: double.infinity,
+              decoration: const BoxDecoration(
+                color: _RecipeColors.card,
+                borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+              ),
+              padding: const EdgeInsets.fromLTRB(20, 28, 20, 40),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _buildTitleBlock(),
+                  const SizedBox(height: 24),
+                  _buildMacros(),
+                  const SizedBox(height: 24),
+                  _buildIngredients(),
+                  const SizedBox(height: 24),
+                  _buildInstructions(),
+                  const SizedBox(height: 24),
+                  _buildLogButton(),
+                ],
               ),
             ),
           ],
@@ -135,7 +136,7 @@ class _MealDetailScreenState extends State<MealDetailScreen> {
                 ),
           Positioned(
             top: topInset + 12,
-            left: 16,
+            left: 20,
             child: _circleButton(
               icon: Icons.arrow_back_rounded,
               color: _RecipeColors.textPrimary,
@@ -144,7 +145,7 @@ class _MealDetailScreenState extends State<MealDetailScreen> {
           ),
           Positioned(
             top: topInset + 12,
-            right: 16,
+            right: 20,
             child: _circleButton(
               icon: _favorite ? Icons.favorite_rounded : Icons.favorite_border_rounded,
               color: Colors.redAccent,
@@ -160,13 +161,13 @@ class _MealDetailScreenState extends State<MealDetailScreen> {
     return GestureDetector(
       onTap: onTap,
       child: Container(
-        width: 40,
-        height: 40,
+        width: 44,
+        height: 44,
         decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: 0.92),
+          color: Colors.white.withValues(alpha: 0.82),
           shape: BoxShape.circle,
           boxShadow: [
-            BoxShadow(color: Colors.black.withValues(alpha: 0.08), blurRadius: 8),
+            BoxShadow(color: Colors.black.withValues(alpha: 0.06), blurRadius: 10, offset: const Offset(0, 4)),
           ],
         ),
         child: Icon(icon, size: 20, color: color),
@@ -182,18 +183,17 @@ class _MealDetailScreenState extends State<MealDetailScreen> {
           children: [
             if (widget.categoryLabel != null) ...[
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                 decoration: BoxDecoration(
                   color: _RecipeColors.greenBg,
                   borderRadius: BorderRadius.circular(6),
                 ),
                 child: Text(
-                  widget.categoryLabel!,
+                  widget.categoryLabel!.toUpperCase(),
                   style: const TextStyle(
-                    fontSize: 9,
-                    fontWeight: FontWeight.bold,
-                    letterSpacing: 0.4,
-                    color: _RecipeColors.textPrimary,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.primary,
                   ),
                 ),
               ),
@@ -204,12 +204,12 @@ class _MealDetailScreenState extends State<MealDetailScreen> {
                 child: Text(
                   _meal.cuisineTag,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 11, color: _RecipeColors.textSecondary),
+                  style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: _RecipeColors.textSecondary),
                 ),
               ),
           ],
         ),
-        const SizedBox(height: 10),
+        const SizedBox(height: 6),
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -217,9 +217,8 @@ class _MealDetailScreenState extends State<MealDetailScreen> {
               child: Text(
                 _meal.name,
                 style: const TextStyle(
-                  fontSize: 22,
-                  fontWeight: FontWeight.bold,
-                  height: 1.2,
+                  fontSize: 24,
+                  fontWeight: FontWeight.w800,
                   color: _RecipeColors.textPrimary,
                 ),
               ),
@@ -232,13 +231,13 @@ class _MealDetailScreenState extends State<MealDetailScreen> {
                   '${_meal.calories}',
                   style: const TextStyle(
                     fontSize: 22,
-                    fontWeight: FontWeight.bold,
+                    fontWeight: FontWeight.w800,
                     color: _RecipeColors.activeGreen,
                   ),
                 ),
                 const Text(
                   'kcal',
-                  style: TextStyle(fontSize: 11, color: _RecipeColors.textSecondary),
+                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: _RecipeColors.textSecondary),
                 ),
               ],
             ),
@@ -262,15 +261,14 @@ class _MealDetailScreenState extends State<MealDetailScreen> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          context.tr('meal_detail_macros'),
+          context.tr('meal_detail_macros').toUpperCase(),
           style: const TextStyle(
-            fontSize: 10,
-            fontWeight: FontWeight.w600,
-            letterSpacing: 0.6,
+            fontSize: 12,
+            fontWeight: FontWeight.bold,
             color: _RecipeColors.textSecondary,
           ),
         ),
-        const SizedBox(height: 10),
+        const SizedBox(height: 12),
         Wrap(
           spacing: 8,
           runSpacing: 8,
@@ -286,12 +284,12 @@ class _MealDetailScreenState extends State<MealDetailScreen> {
 
   Widget _macroChip(String label, {bool highlighted = false}) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       decoration: BoxDecoration(
         color: highlighted ? _RecipeColors.greenBg : _RecipeColors.chipGrey,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(99),
         border: Border.all(
-          color: highlighted ? _RecipeColors.activeGreen.withValues(alpha: 0.6) : Colors.transparent,
+          color: highlighted ? _RecipeColors.activeGreen : _RecipeColors.divider,
         ),
       ),
       child: Text(
@@ -310,18 +308,17 @@ class _MealDetailScreenState extends State<MealDetailScreen> {
           children: [
             Text(
               context.tr('meal_plan_ingredients_title'),
-              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: _RecipeColors.textPrimary),
+              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: _RecipeColors.textPrimary),
             ),
             Text(
               context.tr('meal_detail_items', {'n': '${_meal.ingredients.length}'}),
-              style: const TextStyle(fontSize: 12, color: _RecipeColors.textSecondary),
+              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: _RecipeColors.textSecondary),
             ),
           ],
         ),
-        const SizedBox(height: 10),
+        const SizedBox(height: 12),
         Container(
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(16),
             border: Border.all(color: _RecipeColors.divider),
           ),
           child: Column(
@@ -343,25 +340,25 @@ class _MealDetailScreenState extends State<MealDetailScreen> {
       child: Row(
         children: [
           Container(
-            width: 34,
-            height: 34,
+            width: 36,
+            height: 36,
             decoration: BoxDecoration(
               color: _RecipeColors.iconBeige,
               borderRadius: BorderRadius.circular(10),
             ),
-            child: const Icon(Icons.eco_outlined, size: 18, color: _RecipeColors.textPrimary),
+            child: const Icon(Icons.eco_outlined, size: 20, color: _RecipeColors.textPrimary),
           ),
           const SizedBox(width: 12),
           Expanded(
             child: Text(
               ingredient.name,
-              style: const TextStyle(fontSize: 13, color: _RecipeColors.textPrimary),
+              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: _RecipeColors.textPrimary),
             ),
           ),
           const SizedBox(width: 8),
           Text(
             ingredient.quantity,
-            style: const TextStyle(fontSize: 12, color: _RecipeColors.textSecondary),
+            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: _RecipeColors.textSecondary),
           ),
         ],
       ),
@@ -374,12 +371,12 @@ class _MealDetailScreenState extends State<MealDetailScreen> {
       children: [
         Text(
           context.tr('meal_detail_quick_instructions'),
-          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: _RecipeColors.textPrimary),
+          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: _RecipeColors.textPrimary),
         ),
         const SizedBox(height: 12),
         for (var i = 0; i < _meal.instructions.length; i++)
           Padding(
-            padding: const EdgeInsets.only(bottom: 12),
+            padding: const EdgeInsets.only(bottom: 10),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -388,8 +385,8 @@ class _MealDetailScreenState extends State<MealDetailScreen> {
                   child: Text(
                     '${i + 1}',
                     style: const TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.bold,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w800,
                       color: _RecipeColors.activeGreen,
                     ),
                   ),
@@ -397,7 +394,7 @@ class _MealDetailScreenState extends State<MealDetailScreen> {
                 Expanded(
                   child: Text(
                     _meal.instructions[i],
-                    style: const TextStyle(fontSize: 13, height: 1.45, color: _RecipeColors.textSecondary),
+                    style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500, height: 1.45, color: _RecipeColors.textSecondary),
                   ),
                 ),
               ],
@@ -410,7 +407,7 @@ class _MealDetailScreenState extends State<MealDetailScreen> {
   Widget _buildLogButton() {
     return SizedBox(
       width: double.infinity,
-      height: 54,
+      height: 56,
       child: ElevatedButton.icon(
         onPressed: _logged || _logging ? null : _logMeal,
         icon: _logging
@@ -427,9 +424,9 @@ class _MealDetailScreenState extends State<MealDetailScreen> {
           disabledBackgroundColor: _logged ? _RecipeColors.activeGreen : _RecipeColors.primaryDark,
           disabledForegroundColor: Colors.white,
           elevation: 6,
-          shadowColor: Colors.black26,
+          shadowColor: const Color(0x2115271B),
           shape: const StadiumBorder(),
-          textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
+          textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
         ),
       ),
     );

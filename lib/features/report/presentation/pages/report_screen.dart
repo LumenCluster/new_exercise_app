@@ -8,19 +8,21 @@ import '../../../meal_plan/presentation/pages/meal_detail_screen.dart';
 import '../../../tracking/presentation/providers/water_intake_provider.dart';
 import '../../../tracking/presentation/providers/weight_log_provider.dart';
 import '../../../tracking/presentation/providers/workout_progress_provider.dart';
+import '../../../tracking/presentation/providers/meal_log_provider.dart';
+import '../../../../core/database/firestore_service.dart';
 import '../../../../core/utils/nutrition_calculator.dart';
 import '../../../../core/widgets/app_bottom_nav_bar.dart';
 import '../../../../core/localization/app_localizations.dart';
 
 class _ReportColors {
   static const background = Color(0xFFF8F7F2);
-  static const primaryDark = Color(0xFF14261C);
-  static const activeGreen = Color(0xFF8CC63F);
+  static const primaryDark = Color(0xFF15271B);
+  static const activeGreen = Color(0xFF95C637);
   static const deepGreen = Color(0xFF5B8C2A);
-  static const activeBgGreen = Color(0xFFEBF5E8);
+  static const activeBgGreen = Color(0xFFEBF5DB);
   static const cardWhite = Colors.white;
-  static const textPrimary = Color(0xFF1B2A26);
-  static const textSecondary = Color(0xFF757575);
+  static const textPrimary = Color(0xFF15271B);
+  static const textSecondary = Color(0xFF64748B);
   static const chipBg = Color(0xFFEFEFE9);
   static const goalAmber = Color(0xFFE0B04A);
   static const orange = Color(0xFFE8772E);
@@ -75,6 +77,10 @@ class _ReportScreenState extends State<ReportScreen> {
 
   int _selectedTabIndex = 0; // 0: Weight, 1: Nutrition, 2: Achievements
 
+  /// Editable copy of the profile so a goal set here updates the UI. Starts as
+  /// the profile passed in, then tracks any goal the user sets.
+  UserProfile? _profile;
+
   /// Today and the next 6 days — the meal plan's week (Nutrition tab).
   late final List<DateTime> _weekDays;
 
@@ -84,6 +90,7 @@ class _ReportScreenState extends State<ReportScreen> {
   @override
   void initState() {
     super.initState();
+    _profile = widget.profile;
     final today = DateTime.now();
     _weekDays = List.generate(7, (i) => DateTime(today.year, today.month, today.day + i));
     final monday = DateTime(today.year, today.month, today.day - (today.weekday - 1));
@@ -97,7 +104,7 @@ class _ReportScreenState extends State<ReportScreen> {
       await Future.wait([weightProvider.load(), waterProvider.load(), workoutProvider.load()]);
       if (!mounted) return;
 
-      final profile = widget.profile;
+      final profile = _profile;
       if (profile != null) {
         final mealsProvider = context.read<WeeklyMealPlanProvider>();
         for (final day in _weekDays) {
@@ -123,10 +130,10 @@ class _ReportScreenState extends State<ReportScreen> {
 
   /// Body weight used for calorie estimates: latest weigh-in, else profile.
   double _bodyWeight(WeightLogProvider weights) =>
-      weights.latestWeight ?? widget.profile?.currentWeightKg ?? 70;
+      weights.latestWeight ?? _profile?.currentWeightKg ?? 70;
 
   _GoalProgress _goalProgress(WeightLogProvider weightProvider) {
-    final profile = widget.profile;
+    final profile = _profile;
     final history = weightProvider.history;
     final start = history.isNotEmpty ? history.first.weight : profile?.currentWeightKg;
     final current = history.isNotEmpty ? history.last.weight : profile?.currentWeightKg;
@@ -157,7 +164,7 @@ class _ReportScreenState extends State<ReportScreen> {
   // ==================== WEIGHT CHECK-IN ====================
 
   void _showWeightCheckInDialog(WeightLogProvider provider) {
-    final initial = provider.latestWeight ?? widget.profile?.currentWeightKg;
+    final initial = provider.latestWeight ?? _profile?.currentWeightKg;
     final controller = TextEditingController(text: initial?.toStringAsFixed(1) ?? '');
     String? error;
 
@@ -221,6 +228,100 @@ class _ReportScreenState extends State<ReportScreen> {
     );
   }
 
+  // ==================== SET GOAL ====================
+
+  /// Prompts for a target weight and saves it as the user's goal. [current] is
+  /// the weight the goal direction (lose/gain/maintain) is derived from.
+  void _showSetGoalDialog(double? current) {
+    final controller = TextEditingController(
+      text: _profile?.targetWeightKg?.toStringAsFixed(1) ?? '',
+    );
+    String? error;
+
+    showDialog(
+      context: context,
+      barrierDismissible: true,
+      builder: (dialogContext) {
+        return StatefulBuilder(
+          builder: (dialogContext, setDialogState) {
+            return AlertDialog(
+              backgroundColor: _ReportColors.background,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+              title: Text(context.tr('report_set_goal_title'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+              content: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    context.tr('report_set_goal_body'),
+                    style: const TextStyle(fontSize: 12, color: _ReportColors.textSecondary),
+                  ),
+                  const SizedBox(height: 16),
+                  TextField(
+                    controller: controller,
+                    autofocus: true,
+                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                    decoration: InputDecoration(
+                      suffixText: 'kg',
+                      errorText: error,
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                    ),
+                  ),
+                ],
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.of(dialogContext).pop(),
+                  child: Text(context.tr('common_cancel'), style: const TextStyle(color: _ReportColors.textSecondary)),
+                ),
+                ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: _ReportColors.primaryDark,
+                    foregroundColor: Colors.white,
+                  ),
+                  onPressed: () {
+                    final value = double.tryParse(controller.text.trim());
+                    if (value == null || value <= 0) {
+                      setDialogState(() => error = context.tr('report_weight_checkin_invalid'));
+                      return;
+                    }
+                    Navigator.of(dialogContext).pop();
+                    _saveGoal(value, current);
+                  },
+                  child: Text(context.tr('common_save')),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+  }
+
+  /// Persists [target] as the goal weight, deriving the goal direction from
+  /// [current], and updates the screen.
+  Future<void> _saveGoal(double target, double? current) async {
+    final profile = _profile;
+    if (profile == null) return;
+    final base = current ?? profile.currentWeightKg;
+    final goal = target < base
+        ? Goal.lose
+        : target > base
+            ? Goal.gain
+            : Goal.maintain;
+    final updated = UserProfile.fromJson({
+      ...profile.toJson(),
+      'targetWeightKg': target,
+      'goal': goal.name,
+    });
+    setState(() => _profile = updated);
+    try {
+      await FirestoreService().saveProfile(updated);
+    } catch (e) {
+      debugPrint('Save goal failed: $e');
+    }
+  }
+
   // ==================== BUILD ====================
 
   @override
@@ -256,7 +357,7 @@ class _ReportScreenState extends State<ReportScreen> {
               left: 18,
               right: 18,
               bottom: 16,
-              child: AppBottomNavBar(currentTab: AppTab.report, profile: widget.profile),
+              child: AppBottomNavBar(currentTab: AppTab.report, profile: _profile),
             ),
           ],
         ),
@@ -387,12 +488,30 @@ class _ReportScreenState extends State<ReportScreen> {
                       ),
                     ),
                   Expanded(
-                    child: Text(
-                      target != null
-                          ? context.tr('report_goal_value', {'value': target.toStringAsFixed(1)})
-                          : context.tr('report_stat_goal_empty'),
-                      textAlign: TextAlign.end,
-                      style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: _ReportColors.goalAmber),
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: () => _showSetGoalDialog(
+                        weightProvider.latestWeight ?? _profile?.currentWeightKg,
+                      ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.end,
+                        children: [
+                          if (target == null) ...[
+                            const Icon(Icons.add_circle_outline, size: 12, color: _ReportColors.goalAmber),
+                            const SizedBox(width: 3),
+                          ],
+                          Flexible(
+                            child: Text(
+                              target != null
+                                  ? context.tr('report_goal_value', {'value': target.toStringAsFixed(1)})
+                                  : context.tr('report_set_goal_cta'),
+                              textAlign: TextAlign.end,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: _ReportColors.goalAmber),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ],
@@ -469,7 +588,8 @@ class _ReportScreenState extends State<ReportScreen> {
   Widget _buildWeeklyStatsCard(WorkoutProgressProvider workouts, WeightLogProvider weights) {
     final week = _sessionsThisWeek(workouts);
     final seconds = week.fold<int>(0, (sum, s) => sum + s.durationSeconds);
-    final kcal = WorkoutProgressProvider.kcalBurned(seconds, _bodyWeight(weights));
+    final sets = week.fold<int>(0, (sum, s) => sum + s.sets);
+    final kcal = WorkoutProgressProvider.kcalForSets(sets, _bodyWeight(weights));
 
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 12),
@@ -544,7 +664,7 @@ class _ReportScreenState extends State<ReportScreen> {
 
   Widget _buildWeightTimelineCard(WeightLogProvider weights) {
     final history = weights.history;
-    final current = weights.latestWeight ?? widget.profile?.currentWeightKg;
+    final current = weights.latestWeight ?? _profile?.currentWeightKg;
 
     return Container(
       padding: const EdgeInsets.all(16),
@@ -843,7 +963,7 @@ class _ReportScreenState extends State<ReportScreen> {
   }
 
   Widget _sessionCard(WorkoutSession session, double bodyWeight) {
-    final kcal = WorkoutProgressProvider.kcalBurned(session.durationSeconds, bodyWeight);
+    final kcal = WorkoutProgressProvider.kcalForSets(session.sets, bodyWeight);
 
     return Container(
       padding: const EdgeInsets.all(12),
@@ -970,7 +1090,7 @@ class _ReportScreenState extends State<ReportScreen> {
                           ),
                           Text(
                             context.tr('report_kcal_value', {
-                              'n': '${WorkoutProgressProvider.kcalBurned(session.durationSeconds, bodyWeight)}',
+                              'n': '${WorkoutProgressProvider.kcalForSets(session.sets, bodyWeight)}',
                             }),
                             style: const TextStyle(fontSize: 10, color: _ReportColors.orange),
                           ),
@@ -997,7 +1117,7 @@ class _ReportScreenState extends State<ReportScreen> {
   static const _kcalPerKg = 7700;
 
   Widget _buildNutritionView() {
-    final profile = widget.profile;
+    final profile = _profile;
 
     if (profile == null) {
       return Container(
@@ -1012,6 +1132,9 @@ class _ReportScreenState extends State<ReportScreen> {
     }
 
     final dailyTarget = NutritionCalculator.calculateDailyTarget(profile);
+    // Days the user has actually completed (logged a meal) — bars only go
+    // green for these, not for days that are merely planned on target.
+    final completedDays = context.watch<MealLogProvider>().loggedDates;
 
     return Consumer3<WeeklyMealPlanProvider, WeightLogProvider, WorkoutProgressProvider>(
       builder: (context, mealsProvider, weightProvider, workouts, _) {
@@ -1034,7 +1157,7 @@ class _ReportScreenState extends State<ReportScreen> {
               ],
             ),
             const SizedBox(height: 14),
-            _buildWeeklyCaloriesCard(mealsProvider, weekTotals, dailyTarget.calories),
+            _buildWeeklyCaloriesCard(mealsProvider, weekTotals, dailyTarget.calories, completedDays),
           ],
         );
       },
@@ -1173,15 +1296,19 @@ class _ReportScreenState extends State<ReportScreen> {
     final current = goal.current;
     final target = goal.target;
 
-    return _nutritionStatCard(
-      icon: Icons.trending_down_rounded,
-      iconColor: _ReportColors.deepGreen,
-      iconBg: _ReportColors.activeBgGreen,
-      label: context.tr(goal.goalLabelKey),
-      value: current?.toStringAsFixed(1) ?? '—',
-      suffix: target != null ? ' / ${target.toStringAsFixed(1)} kg' : ' kg',
-      progress: goal.percent ?? 0,
-      color: _ReportColors.activeGreen,
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () => _showSetGoalDialog(current ?? _profile?.currentWeightKg),
+      child: _nutritionStatCard(
+        icon: Icons.trending_down_rounded,
+        iconColor: _ReportColors.deepGreen,
+        iconBg: _ReportColors.activeBgGreen,
+        label: context.tr(goal.goalLabelKey),
+        value: current?.toStringAsFixed(1) ?? '—',
+        suffix: target != null ? ' / ${target.toStringAsFixed(1)} kg' : ' kg',
+        progress: goal.percent ?? 0,
+        color: _ReportColors.activeGreen,
+      ),
     );
   }
 
@@ -1191,7 +1318,7 @@ class _ReportScreenState extends State<ReportScreen> {
     final bodyWeight = _bodyWeight(weightProvider);
     final burned = workouts.sessions.fold<int>(
       0,
-      (sum, s) => sum + WorkoutProgressProvider.kcalBurned(s.durationSeconds, bodyWeight),
+      (sum, s) => sum + WorkoutProgressProvider.kcalForSets(s.sets, bodyWeight),
     );
     final goal = _goalProgress(weightProvider);
     final kgToChange = goal.start != null && goal.target != null ? (goal.start! - goal.target!).abs() : 0.0;
@@ -1294,7 +1421,7 @@ class _ReportScreenState extends State<ReportScreen> {
   }
 
   // Planned calories for each day of the meal-plan week vs. the daily goal.
-  Widget _buildWeeklyCaloriesCard(WeeklyMealPlanProvider mealsProvider, List<int> weekTotals, int goalKcal) {
+  Widget _buildWeeklyCaloriesCard(WeeklyMealPlanProvider mealsProvider, List<int> weekTotals, int goalKcal, Set<String> completedDays) {
     const chartHeight = 160.0;
     const labelHeight = 20.0; // weekday label + gap under each bar
     const barAreaHeight = chartHeight - labelHeight;
@@ -1355,7 +1482,10 @@ class _ReportScreenState extends State<ReportScreen> {
                           final day = _weekDays[index];
                           final total = weekTotals[index];
                           final loading = mealsProvider.stateFor(day) == LoadState.loading;
-                          final onTarget = goalKcal > 0 && total > 0 && (total - goalKcal).abs() <= goalKcal * 0.1;
+                          // Green only for a completed (logged) day that hit the
+                          // target — planned days stay neutral until done.
+                          final completed = completedDays.contains(WorkoutProgressProvider.dateKey(day));
+                          final onTarget = completed && goalKcal > 0 && total > 0 && (total - goalKcal).abs() <= goalKcal * 0.1;
 
                           return Expanded(
                             child: Column(
@@ -1503,12 +1633,14 @@ class _ReportScreenState extends State<ReportScreen> {
     // Most workouts in one Mon–Sun week, and when a week first reached 3.
     final perWeek = <String, int>{};
     DateTime? threeInWeekOn;
+    DateTime? fiveInWeekOn;
     for (final s in sessions) {
       final d = s.startedAt;
       final monday = DateTime(d.year, d.month, d.day - (d.weekday - 1));
       final key = WorkoutProgressProvider.dateKey(monday);
       perWeek[key] = (perWeek[key] ?? 0) + 1;
       if (perWeek[key] == 3) threeInWeekOn ??= d;
+      if (perWeek[key] == 5) fiveInWeekOn ??= d;
     }
     final bestWeek = perWeek.values.fold<int>(0, math.max);
 
@@ -1528,12 +1660,9 @@ class _ReportScreenState extends State<ReportScreen> {
     var totalKcal = 0;
     DateTime? calorieClubOn;
     for (final s in sessions) {
-      totalKcal += WorkoutProgressProvider.kcalBurned(s.durationSeconds, bodyWeight);
+      totalKcal += WorkoutProgressProvider.kcalForSets(s.sets, bodyWeight);
       if (totalKcal >= 5000) calorieClubOn ??= s.startedAt;
     }
-
-    final goal = _goalProgress(weights);
-    final goalReached = goal.percent != null && goal.percent! >= 1 && weights.history.isNotEmpty;
 
     return [
       _Achievement('⭐', 'report_achievement_first_starter_title', 'report_achievement_first_starter_desc',
@@ -1541,8 +1670,7 @@ class _ReportScreenState extends State<ReportScreen> {
       _Achievement('🔥', 'report_achievement_streak_starter_title', 'report_achievement_streak_starter_desc',
           math.min(bestWeek / 3, 1), '${math.min(bestWeek, 3)}/3', threeInWeekOn),
       _Achievement('🏋️', 'report_achievement_pace_crusher_title', 'report_achievement_pace_crusher_desc',
-          goal.percent ?? 0, '${((goal.percent ?? 0) * 100).round()}%',
-          goalReached ? DateTime.parse(weights.history.last.date) : null),
+          math.min(bestWeek / 5, 1), '${math.min(bestWeek, 5)}/5', fiveInWeekOn),
       _Achievement('👑', 'report_achievement_consistency_king_title', 'report_achievement_consistency_king_desc',
           math.min(longestRun / 10, 1), '${math.min(longestRun, 10)}/10', tenInARowOn),
       _Achievement('💥', 'report_achievement_calorie_club_title', 'report_achievement_calorie_club_desc',
@@ -1569,7 +1697,7 @@ class _ReportScreenState extends State<ReportScreen> {
             const SizedBox(height: 14),
             _buildJourneyTimeline(earned, next),
             const SizedBox(height: 14),
-            _buildPhotosCard(earned.length, achievements.length, next),
+            _buildLifetimeStatsCard(workouts, weights, earned.length, achievements.length, next),
           ],
         );
       },
@@ -1753,7 +1881,10 @@ class _ReportScreenState extends State<ReportScreen> {
     );
   }
 
-  Widget _buildPhotosCard(int earnedCount, int total, _Achievement? next) {
+  // Lifetime totals across every recorded workout, plus the motivational
+  // "next achievement" banner.
+  Widget _buildLifetimeStatsCard(
+      WorkoutProgressProvider workouts, WeightLogProvider weights, int earnedCount, int total, _Achievement? next) {
     final String motivation = next == null
         ? context.tr('report_all_achievements_done')
         : context.tr('report_next_achievement', {
@@ -1763,42 +1894,40 @@ class _ReportScreenState extends State<ReportScreen> {
             'percent': '${(next.progress * 100).round()}',
           });
 
+    final bodyWeight = _bodyWeight(weights);
+    final totalWorkouts = workouts.sessions.length;
+    final totalDays = workouts.workoutDates.length;
+    final totalSeconds = workouts.sessions.fold<int>(0, (s, e) => s + e.durationSeconds);
+    final totalMinutes = (totalSeconds / 60).round();
+    final totalKcal = workouts.sessions
+        .fold<int>(0, (s, e) => s + WorkoutProgressProvider.kcalForSets(e.sets, bodyWeight));
+
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(color: _ReportColors.cardWhite, borderRadius: BorderRadius.circular(20)),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            width: 52,
-            height: 52,
-            decoration: const BoxDecoration(color: _ReportColors.activeBgGreen, shape: BoxShape.circle),
-            alignment: Alignment.center,
-            child: const Text('📸', style: TextStyle(fontSize: 24)),
-          ),
-          const SizedBox(height: 10),
           Text(
-            context.tr('report_progress_photos_title'),
+            context.tr('report_lifetime_stats_title'),
             style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: _ReportColors.textPrimary),
           ),
-          const SizedBox(height: 4),
-          Text(
-            context.tr('report_progress_photos_desc'),
-            textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 10, height: 1.4, color: _ReportColors.textSecondary),
-          ),
           const SizedBox(height: 14),
-          ElevatedButton(
-            onPressed: () {},
-            style: ElevatedButton.styleFrom(
-              backgroundColor: _ReportColors.primaryDark,
-              foregroundColor: Colors.white,
-              padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 12),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-              elevation: 3,
-              shadowColor: Colors.black26,
-            ),
-            child: Text(context.tr('report_add_first_photos'), style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+          Row(
+            children: [
+              Expanded(child: _lifetimeTile(Icons.fitness_center_rounded, _ReportColors.deepGreen, _ReportColors.activeBgGreen, '$totalWorkouts', context.tr('report_stat_workouts'))),
+              const SizedBox(width: 10),
+              Expanded(child: _lifetimeTile(Icons.local_fire_department_rounded, _ReportColors.orange, _ReportColors.orangeBg, _formatThousands(totalKcal), context.tr('report_stat_calories'))),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              Expanded(child: _lifetimeTile(Icons.schedule_rounded, _ReportColors.blue, _ReportColors.blueBg, '$totalMinutes', context.tr('report_stat_time'))),
+              const SizedBox(width: 10),
+              Expanded(child: _lifetimeTile(Icons.calendar_today_rounded, _ReportColors.goalAmber, const Color(0xFFFBF3DF), '$totalDays', context.tr('report_stat_active_days'))),
+            ],
           ),
           const SizedBox(height: 16),
           Container(
@@ -1817,6 +1946,33 @@ class _ReportScreenState extends State<ReportScreen> {
                   textAlign: TextAlign.center,
                   style: const TextStyle(fontSize: 10, height: 1.4, color: _ReportColors.textSecondary),
                 ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _lifetimeTile(IconData icon, Color iconColor, Color iconBg, String value, String label) {
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(color: _ReportColors.background, borderRadius: BorderRadius.circular(14)),
+      child: Row(
+        children: [
+          Container(
+            width: 34,
+            height: 34,
+            decoration: BoxDecoration(color: iconBg, shape: BoxShape.circle),
+            child: Icon(icon, size: 17, color: iconColor),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(value, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: _ReportColors.textPrimary)),
+                Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 9, color: _ReportColors.textSecondary)),
               ],
             ),
           ),
@@ -1882,7 +2038,7 @@ class _WeightChartPainter extends CustomPainter {
 
   _WeightChartPainter({required this.weights, required this.tooltip});
 
-  static const _green = Color(0xFF8CC63F);
+  static const _green = Color(0xFF95C637);
   static const _lineGreen = Color(0xFF6FA83A);
 
   @override
@@ -1968,7 +2124,7 @@ class _WeightChartPainter extends CustomPainter {
     final left = (last.dx - bubbleW / 2).clamp(chart.left, size.width - bubbleW);
     final top = math.max(0.0, last.dy - bubbleH - 10);
     final bubble = RRect.fromRectAndRadius(Rect.fromLTWH(left, top, bubbleW, bubbleH), const Radius.circular(6));
-    final bubblePaint = Paint()..color = const Color(0xFF14261C);
+    final bubblePaint = Paint()..color = const Color(0xFF15271B);
     canvas.drawRRect(bubble, bubblePaint);
     final arrowX = last.dx.clamp(left + 6, left + bubbleW - 6);
     canvas.drawPath(

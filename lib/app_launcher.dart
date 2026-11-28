@@ -51,13 +51,13 @@ class _AppLauncherState extends State<AppLauncher> {
   Widget build(BuildContext context) {
     if (_checking) {
       return const Scaffold(
-        backgroundColor: Color(0xFFF9F8F3),
+        backgroundColor: Color(0xFFF7F3E7),
         body: Center(child: CircularProgressIndicator()),
       );
     }
     if (_error != null) {
       return Scaffold(
-        backgroundColor: const Color(0xFFF9F8F3),
+        backgroundColor: const Color(0xFFF7F3E7),
         body: Center(
           child: Padding(
             padding: const EdgeInsets.all(24),

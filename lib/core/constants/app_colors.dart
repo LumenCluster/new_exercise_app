@@ -6,6 +6,8 @@ class AppColors {
   static const Color component = Color(0xFFFFFFFF);
   static const Color selection = Color(0xFFEBF5DB);
   static const Color textPrimary = Color(0xFF15271B);
-  static const Color textSecondary = Color(0xFF707070);
-  static const Color accentGreen = Color(0xFF8AB644);
+  static const Color textDark = Color(0xFF1E293B);
+  static const Color textSecondary = Color(0xFF64748B);
+  static const Color accentGreen = Color(0xFF95C637);
+  static const Color border = Color(0xFFE2E8F0);
 }

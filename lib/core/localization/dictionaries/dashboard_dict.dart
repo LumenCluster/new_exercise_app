@@ -1,5 +1,8 @@
 const Map<String, Map<String, String>> dashboardDict = {
   'dashboard_greeting': {'en': 'Good morning,', 'es': 'Buenos días,', 'fr': 'Bonjour,', 'de': 'Guten Morgen,', 'hi': 'सुप्रभात,'},
+  'dashboard_greeting_morning': {'en': 'Good morning,', 'es': 'Buenos días,', 'fr': 'Bonjour,', 'de': 'Guten Morgen,', 'hi': 'सुप्रभात,'},
+  'dashboard_greeting_afternoon': {'en': 'Good afternoon,', 'es': 'Buenas tardes,', 'fr': 'Bon après-midi,', 'de': 'Guten Tag,', 'hi': 'नमस्कार,'},
+  'dashboard_greeting_evening': {'en': 'Good evening,', 'es': 'Buenas noches,', 'fr': 'Bonsoir,', 'de': 'Guten Abend,', 'hi': 'शुभ संध्या,'},
   'dashboard_current_streak': {'en': 'CURRENT STREAK', 'es': 'RACHA ACTUAL', 'fr': 'SÉRIE ACTUELLE', 'de': 'AKTUELLE SERIE', 'hi': 'वर्तमान स्ट्रीक'},
   'dashboard_streak_day_one': {'en': '1 day', 'es': '1 día', 'fr': '1 jour', 'de': '1 Tag', 'hi': '1 दिन'},
   'dashboard_streak_days': {'en': '{n} days', 'es': '{n} días', 'fr': '{n} jours', 'de': '{n} Tage', 'hi': '{n} दिन'},
@@ -46,6 +49,8 @@ const Map<String, Map<String, String>> dashboardDict = {
   'dashboard_add_glass': {'en': '+ Add Glass', 'es': '+ Añadir Vaso', 'fr': '+ Ajouter un Verre', 'de': '+ Glas Hinzufügen', 'hi': '+ गिलास जोड़ें'},
   'dashboard_weekly_activity': {'en': 'Weekly Activity', 'es': 'Actividad Semanal', 'fr': 'Activité Hebdomadaire', 'de': 'Wöchentliche Aktivität', 'hi': 'साप्ताहिक गतिविधि'},
   'dashboard_avg_kcal_burn': {'en': 'Avg. 745 kcal burn active daily', 'es': 'Prom. 745 kcal activas al día', 'fr': 'Moy. 745 kcal actives par jour', 'de': 'Ø 745 kcal aktiv verbrannt täglich', 'hi': 'औसतन प्रतिदिन 745 kcal सक्रिय बर्न'},
+  'dashboard_avg_kcal_burn_value': {'en': 'Avg. {avg} kcal burned active daily', 'es': 'Prom. {avg} kcal activas al día', 'fr': 'Moy. {avg} kcal actives par jour', 'de': 'Ø {avg} kcal aktiv verbrannt täglich', 'hi': 'औसतन प्रतिदिन {avg} kcal सक्रिय बर्न'},
+  'dashboard_no_activity_yet': {'en': 'Work out to start tracking your burn', 'es': 'Entrena para registrar tu quema', 'fr': 'Entraînez-vous pour suivre vos calories', 'de': 'Trainiere, um deinen Verbrauch zu erfassen', 'hi': 'अपनी कैलोरी बर्न ट्रैक करने के लिए व्यायाम करें'},
   'dashboard_profile_summary_title': {'en': 'Your Profile Summary', 'es': 'Resumen de tu Perfil', 'fr': 'Résumé de votre Profil', 'de': 'Deine Profilübersicht', 'hi': 'आपका प्रोफ़ाइल सारांश'},
 
   'dashboard_browse_by_goal_title': {'en': 'Browse by Goal', 'es': 'Explorar por Objetivo', 'fr': 'Parcourir par Objectif', 'de': 'Nach Ziel Durchsuchen', 'hi': 'लक्ष्य के अनुसार ब्राउज़ करें'},

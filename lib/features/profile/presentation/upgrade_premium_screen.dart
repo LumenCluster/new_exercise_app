@@ -12,12 +12,12 @@ class _UpgradePremiumScreenState extends State<UpgradePremiumScreen> {
   int _selectedBottomNavIndex = 4; // 4: Profile Tab
 
   // Color Palette
-  static const backgroundColor = Color(0xFFF9F8F3);
-  static const primaryDark = Color(0xFF13221E);
-  static const activeGreen = Color(0xFF8CC63F);
+  static const backgroundColor = Color(0xFFF7F3E7);
+  static const primaryDark = Color(0xFF15271B);
+  static const activeGreen = Color(0xFF95C637);
   static const cardWhite = Colors.white;
-  static const textPrimary = Color(0xFF13221E);
-  static const textSecondary = Color(0xFF757575);
+  static const textPrimary = Color(0xFF15271B);
+  static const textSecondary = Color(0xFF64748B);
   static const goldAccent = Color(0xFFE08A00);
   static const goldBg = Color(0xFFFFF3E0);
   static const borderGold = Color(0xFFF5A623);
@@ -177,7 +177,7 @@ class _UpgradePremiumScreenState extends State<UpgradePremiumScreen> {
           const Divider(height: 24, thickness: 1, color: Color(0xFFF2F2EC)),
           _buildBenefitTile(
             icon: Icons.notifications_none_rounded,
-            iconBg: const Color(0xFFEBF5E8),
+            iconBg: const Color(0xFFEBF5DB),
             iconColor: activeGreen,
             title: "Advanced Smart Reminders",
             subtitle: "Intelligent nudge notifications custom tailored to your routines.",

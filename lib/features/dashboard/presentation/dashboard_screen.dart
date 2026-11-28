@@ -11,6 +11,7 @@ import '../../meal_plan/presentation/pages/meal_detail_screen.dart';
 import '../../tracking/presentation/providers/meal_log_provider.dart';
 import '../../tracking/presentation/providers/water_intake_provider.dart';
 import '../../tracking/presentation/providers/workout_progress_provider.dart';
+import '../../tracking/presentation/providers/weight_log_provider.dart';
 import '../../../core/widgets/app_bottom_nav_bar.dart';
 import '../../exercises/presentation/pages/workout_plan_screen.dart';
 import '../../../core/localization/app_localizations.dart';
@@ -18,14 +19,14 @@ import 'widgets/storage_videos_section.dart';
 
 // --- Shared Theme Colors ---
 class DashboardColors {
-  static const background = Color(0xFFF9F8F3);
-  static const primaryDark = Color(0xFF1B2A26);
-  static const programDark = Color(0xFF14261C);
-  static const activeGreen = Color(0xFF8CC63F);
-  static const activeBgGreen = Color(0xFFEBF5E8);
+  static const background = Color(0xFFF7F3E7);
+  static const primaryDark = Color(0xFF15271B);
+  static const programDark = Color(0xFF15271B);
+  static const activeGreen = Color(0xFF95C637);
+  static const activeBgGreen = Color(0xFFEBF5DB);
   static const cardWhite = Colors.white;
-  static const textPrimary = Color(0xFF1B2A26);
-  static const textSecondary = Color(0xFF757575);
+  static const textPrimary = Color(0xFF15271B);
+  static const textSecondary = Color(0xFF64748B);
   static const waterBlue = Color(0xFF29B6F6);
   static const waterLight = Color(0xFFE1F5FE);
   static const emptyGrey = Color(0xFFECECEF);
@@ -97,7 +98,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   const SizedBox(height: 16),
 
                   // --- Active Program Banner ---
-                  _buildActiveProgramCard(mealPlanProvider),
+                  _buildActiveProgramCard(),
                   const SizedBox(height: 20),
 
                   // --- Today's Workout Section (goal videos from Firebase Storage) ---
@@ -133,11 +134,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   _buildWeeklyActivitySection(),
                   const SizedBox(height: 24),
 
-                  // --- User Profile Summary Section ---
-                  if (!_isLoading && _profile != null) ...[
-                    _buildProfileSummarySection(),
-                    const SizedBox(height: 20),
-                  ],
                 ],
               ),
             ),
@@ -155,6 +151,15 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
+  // Greeting that matches the time of day: morning (5–11), afternoon (12–16),
+  // evening/night otherwise.
+  String _greetingKey() {
+    final hour = DateTime.now().hour;
+    if (hour >= 5 && hour < 12) return 'dashboard_greeting_morning';
+    if (hour >= 12 && hour < 17) return 'dashboard_greeting_afternoon';
+    return 'dashboard_greeting_evening';
+  }
+
   // Header Widget
   Widget _buildHeader() {
     return Row(
@@ -164,7 +169,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              context.tr('dashboard_greeting'),
+              context.tr(_greetingKey()),
               style: const TextStyle(
                 fontSize: 12,
                 color: DashboardColors.textSecondary,
@@ -290,15 +295,15 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
-  // Active Program Widget — kcal is the total of today's meals below, time is
-  // every exercise video × 12 sets × 10 s, and progress is the share of
-  // those sets the user has played today.
-  Widget _buildActiveProgramCard(MealPlanProvider mealPlanProvider) {
+  // Active Program Widget — kcal is the calories burned from today's sets,
+  // time is every exercise video × 12 sets × 10 s, and progress is the share
+  // of those sets the user has played today.
+  Widget _buildActiveProgramCard() {
     final workout = context.watch<WorkoutProgressProvider>();
-    final mealKcal = mealPlanProvider.meals.fold<int>(
-      0,
-      (sum, meal) => sum + meal.calories,
-    );
+    final weights = context.watch<WeightLogProvider>();
+    final bodyWeight = weights.latestWeight ?? _profile?.currentWeightKg ?? 70;
+    final burnedKcal =
+        WorkoutProgressProvider.kcalForSets(workout.setsPlayed, bodyWeight);
     final percent = (workout.progress * 100).round();
 
     return Container(
@@ -385,7 +390,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
               ),
               const SizedBox(width: 4),
               Text(
-                context.tr('dashboard_kcal_value', {'kcal': '$mealKcal'}),
+                context.tr('dashboard_kcal_value', {'kcal': '$burnedKcal'}),
                 style: const TextStyle(
                   fontSize: 11,
                   color: DashboardColors.activeGreen,
@@ -471,7 +476,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
     return Column(
       children: [
         Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Text(
               context.tr('dashboard_todays_meals'),
@@ -479,16 +483,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 fontSize: 16,
                 fontWeight: FontWeight.bold,
                 color: DashboardColors.textPrimary,
-              ),
-            ),
-            GestureDetector(
-              onTap: () {},
-              child: Text(
-                context.tr('dashboard_track_meal'),
-                style: const TextStyle(
-                  fontSize: 12,
-                  color: DashboardColors.textSecondary,
-                ),
               ),
             ),
           ],
@@ -685,18 +679,46 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
-  // Weekly Activity Section
+  // Weekly Activity Section — real calories burned per day this week, from
+  // the recorded workout sessions, so it updates as soon as the user finishes
+  // a workout. Body weight comes from the latest weigh-in, else the profile.
   Widget _buildWeeklyActivitySection() {
-    const heights = [70.0, 95.0, 45.0, 88.0, 100.0, 6.0, 6.0];
-    final todayWeekday = DateTime.now().weekday;
-    // Mon → Sun, with today's bar highlighted.
-    final activityData = List.generate(7, (index) {
-      return {
-        'day': _weekdayLabel(index + 1),
-        'height': heights[index],
-        'highlight': index + 1 == todayWeekday,
-      };
-    });
+    final workouts = context.watch<WorkoutProgressProvider>();
+    final weights = context.watch<WeightLogProvider>();
+    final bodyWeight =
+        weights.latestWeight ?? _profile?.currentWeightKg ?? 70;
+
+    final now = DateTime.now();
+    // Monday → Sunday of the current calendar week.
+    final monday = DateTime(now.year, now.month, now.day - (now.weekday - 1));
+    final weekDays = List.generate(
+      7,
+      (i) => DateTime(monday.year, monday.month, monday.day + i),
+    );
+
+    // Calories burned each day, from the sets completed that day. Today uses
+    // the live set counter (which ticks up as each set is finished); earlier
+    // days come from their recorded sessions.
+    final todayKey = WorkoutProgressProvider.dateKey(now);
+    final kcalPerDay = weekDays.map((day) {
+      final key = WorkoutProgressProvider.dateKey(day);
+      final sets = key == todayKey
+          ? workouts.setsPlayed
+          : workouts.sessions
+              .where((s) => s.date == key)
+              .fold<int>(0, (sum, s) => sum + s.sets);
+      return WorkoutProgressProvider.kcalForSets(sets, bodyWeight);
+    }).toList();
+
+    final maxKcal = kcalPerDay.fold<int>(0, (m, k) => k > m ? k : m);
+    final burnedDays = kcalPerDay.where((k) => k > 0).toList();
+    final avgKcal = burnedDays.isEmpty
+        ? 0
+        : (burnedDays.reduce((a, b) => a + b) / burnedDays.length).round();
+    final todayWeekday = now.weekday;
+
+    const minBar = 6.0;
+    const maxBar = 100.0;
 
     return Container(
       width: double.infinity,
@@ -718,7 +740,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
           ),
           const SizedBox(height: 4),
           Text(
-            context.tr('dashboard_avg_kcal_burn'),
+            burnedDays.isEmpty
+                ? context.tr('dashboard_no_activity_yet')
+                : context.tr('dashboard_avg_kcal_burn_value', {
+                    'avg': '$avgKcal',
+                  }),
             style: const TextStyle(
               fontSize: 10,
               color: DashboardColors.textSecondary,
@@ -730,14 +756,18 @@ class _DashboardScreenState extends State<DashboardScreen> {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceAround,
               crossAxisAlignment: CrossAxisAlignment.end,
-              children: activityData.map((item) {
-                final isHighlight = item['highlight'] == true;
+              children: List.generate(7, (index) {
+                final isHighlight = index + 1 == todayWeekday;
+                final kcal = kcalPerDay[index];
+                final height = maxKcal == 0
+                    ? minBar
+                    : minBar + (kcal / maxKcal) * (maxBar - minBar);
                 return Column(
                   mainAxisAlignment: MainAxisAlignment.end,
                   children: [
                     Container(
                       width: 10,
-                      height: (item['height'] as double),
+                      height: height,
                       decoration: BoxDecoration(
                         color: isHighlight
                             ? DashboardColors.activeGreen
@@ -747,7 +777,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      item['day'].toString(),
+                      _weekdayLabel(index + 1),
                       style: TextStyle(
                         fontSize: 10,
                         fontWeight: isHighlight
@@ -760,92 +790,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     ),
                   ],
                 );
-              }).toList(),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  // User Profile Summary Widget
-  Widget _buildProfileSummarySection() {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: DashboardColors.cardWhite,
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            context.tr('dashboard_profile_summary_title'),
-            style: const TextStyle(
-              fontSize: 16,
-              fontWeight: FontWeight.bold,
-              color: DashboardColors.textPrimary,
-            ),
-          ),
-          const SizedBox(height: 12),
-          _buildSummaryItem(context.tr('label_age'), "${_profile!.age} years"),
-          _buildSummaryItem(
-            context.tr('label_height'),
-            "${_profile!.heightCm} cm",
-          ),
-          _buildSummaryItem(
-            context.tr('label_weight'),
-            "${_profile!.currentWeightKg} kg",
-          ),
-          _buildSummaryItem(
-            context.tr('label_activity'),
-            _profile!.activityLevel.name.toUpperCase(),
-          ),
-          if (_profile!.fitnessLevel != null)
-            _buildSummaryItem(
-              context.tr('label_fitness_level'),
-              _profile!.fitnessLevel!,
-            ),
-          if (_profile!.primaryGoal != null)
-            _buildSummaryItem(
-              context.tr('label_primary_goal'),
-              _profile!.primaryGoal!.replaceAll('_', ' ').toUpperCase(),
-            ),
-          if (_profile!.allergies.isNotEmpty)
-            _buildSummaryItem(
-              context.tr('label_allergies'),
-              _profile!.allergies.join(', '),
-            ),
-          if (_profile!.considerations.isNotEmpty)
-            _buildSummaryItem(
-              context.tr('label_considerations'),
-              _profile!.considerations.join(', '),
-            ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildSummaryItem(String label, String value) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4.0),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Text(
-            label,
-            style: const TextStyle(
-              fontSize: 12,
-              color: DashboardColors.textSecondary,
-            ),
-          ),
-          Text(
-            value,
-            style: const TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.bold,
-              color: DashboardColors.textPrimary,
+              }),
             ),
           ),
         ],
