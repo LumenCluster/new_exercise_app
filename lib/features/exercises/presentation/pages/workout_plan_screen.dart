@@ -2,6 +2,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../profile/domain/entities/user_profile.dart';
+import '../../../profile/presentation/providers/profile_provider.dart';
 import '../../../meal_plan/domain/entities/meal.dart';
 import '../../../meal_plan/presentation/providers/meal_plan_provider.dart' show LoadState;
 import '../../../meal_plan/presentation/providers/weekly_meal_plan_provider.dart';
@@ -58,6 +59,27 @@ class _WorkoutPlanScreenState extends State<WorkoutPlanScreen> {
   bool _loading = true;
   String? _error;
 
+  /// Live profile from [ProfileProvider] so edits made in Profile Settings
+  /// (goal, rest days, …) show here immediately.
+  UserProfile? _liveProfile;
+  UserProfile? get _profile => _liveProfile ?? widget.profile;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final previousGoal = _profile?.workoutGoal;
+    _liveProfile = context.watch<ProfileProvider>().profile;
+    // Goal changed (e.g. in Profile Settings): load that goal's exercises.
+    if (_videosRequested && _profile?.workoutGoal != previousGoal) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _loadVideos();
+      });
+    }
+  }
+
+  /// Set once the first video load starts, so goal changes trigger reloads.
+  bool _videosRequested = false;
+
   @override
   void initState() {
     super.initState();
@@ -68,7 +90,7 @@ class _WorkoutPlanScreenState extends State<WorkoutPlanScreen> {
   }
 
   void _ensureMealsForSelectedDay() {
-    final profile = widget.profile;
+    final profile = _profile;
     if (profile == null) return;
     context.read<WeeklyMealPlanProvider>().ensureMealsForDay(profile, _planDays[_selectedDayIndex]);
   }
@@ -83,19 +105,22 @@ class _WorkoutPlanScreenState extends State<WorkoutPlanScreen> {
   /// Loads the exercise videos for the user's onboarding goal from Firebase
   /// Storage (the same workout the dashboard shows).
   Future<void> _loadVideos() async {
+    _videosRequested = true;
+    final goal = _profile?.workoutGoal;
     setState(() {
       _loading = true;
       _error = null;
     });
     try {
-      final videos = await GoalVideoRemoteDataSource.fetch(widget.profile?.primaryGoal);
-      if (!mounted) return;
+      final videos = await GoalVideoRemoteDataSource.fetch(goal);
+      // Ignore a stale load if the goal changed while it was in flight.
+      if (!mounted || goal != _profile?.workoutGoal) return;
       setState(() {
         _videos = videos;
         _loading = false;
       });
     } catch (e) {
-      if (!mounted) return;
+      if (!mounted || goal != _profile?.workoutGoal) return;
       setState(() {
         _error = e.toString();
         _loading = false;
@@ -111,7 +136,7 @@ class _WorkoutPlanScreenState extends State<WorkoutPlanScreen> {
         builder: (_) => ActiveWorkoutScreen(
           videos: _videos,
           startIndex: index,
-          title: context.tr(GoalVideoRemoteDataSource.labelKeyFor(widget.profile?.primaryGoal)),
+          title: context.tr(GoalVideoRemoteDataSource.labelKeyFor(_profile?.workoutGoal)),
         ),
       ),
     );
@@ -228,7 +253,7 @@ class _WorkoutPlanScreenState extends State<WorkoutPlanScreen> {
   }
 
   String _fitnessSystemPrompt() {
-    final profile = widget.profile;
+    final profile = _profile;
     final profileContext = profile == null
         ? 'The user has not completed their profile yet.'
         : 'Age ${profile.age}, fitness level ${profile.fitnessLevel ?? 'unspecified'}, '
@@ -242,7 +267,7 @@ class _WorkoutPlanScreenState extends State<WorkoutPlanScreen> {
   }
 
   String _nutritionSystemPrompt() {
-    final profile = widget.profile;
+    final profile = _profile;
     final profileContext = profile == null
         ? 'The user has not completed their profile yet.'
         : 'Country ${profile.country}, eating preference ${profile.eatingPreference.name}, '
@@ -626,7 +651,7 @@ class _WorkoutPlanScreenState extends State<WorkoutPlanScreen> {
       'date': _formatDate(selectedDay),
     });
 
-    if (widget.profile == null) {
+    if (_profile == null) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -700,7 +725,7 @@ class _WorkoutPlanScreenState extends State<WorkoutPlanScreen> {
   }
 
   void _openShoppingList() {
-    final profile = widget.profile;
+    final profile = _profile;
     if (profile == null) return;
     Navigator.of(context).push(
       MaterialPageRoute(
@@ -832,11 +857,9 @@ class _WorkoutPlanScreenState extends State<WorkoutPlanScreen> {
     final subtitle = '${ActiveWorkoutScreen.setsPerExercise} ${context.tr('common_sets')}';
     // Day shown on each workout card's pill follows the selected day above.
     final selectedDay = _planDays[_selectedDayIndex];
-    // Highlight only the exercises already completed today. The provider tracks
-    // the total sets played today; each exercise is setsPerExercise sets, so
-    // this many exercises (in order) count as done.
-    final completedCount = context.watch<WorkoutProgressProvider>().setsPlayed ~/
-        ActiveWorkoutScreen.setsPerExercise;
+    // Highlight only the exercises actually completed today (all sets done in
+    // the workout player), not "the first N" by total sets played.
+    final progress = context.watch<WorkoutProgressProvider>();
 
     return SizedBox(
       height: 160,
@@ -846,7 +869,7 @@ class _WorkoutPlanScreenState extends State<WorkoutPlanScreen> {
         itemCount: _videos.length,
         itemBuilder: (context, index) {
           final workout = _videos[index];
-          final isActive = index < completedCount;
+          final isActive = progress.isExerciseCompleted(workout.storagePath);
 
           return GestureDetector(
             onTap: () => _startWorkout(index),
@@ -957,7 +980,7 @@ class _WorkoutPlanScreenState extends State<WorkoutPlanScreen> {
   /// Weekdays the plan keeps as rest days, from the user's profile
   /// (1 = Monday … 7 = Sunday); falls back to Wednesday & Sunday.
   Set<int> get _restWeekdays {
-    final days = widget.profile?.restDays;
+    final days = _profile?.restDays;
     return (days == null || days.isEmpty)
         ? const {DateTime.wednesday, DateTime.sunday}
         : days.toSet();
@@ -1275,7 +1298,7 @@ class _WorkoutPlanScreenState extends State<WorkoutPlanScreen> {
 
   // Floating Bottom Navigation Bar Widget
   Widget _buildBottomNavigationBar() {
-    return AppBottomNavBar(currentTab: AppTab.plan, profile: widget.profile);
+    return AppBottomNavBar(currentTab: AppTab.plan, profile: _profile);
   }
 }
 

@@ -49,6 +49,8 @@ const Map<String, Map<String, String>> exercisesDict = {
   'exercises_both_sides': {'en': 'Both sides', 'es': 'Ambos lados', 'fr': 'Les deux côtés', 'de': 'Beide Seiten', 'hi': 'दोनों तरफ'},
   'exercises_needs_equipment': {'en': 'Needs equipment', 'es': 'Requiere equipo', 'fr': 'Équipement requis', 'de': 'Ausrüstung erforderlich', 'hi': 'उपकरण आवश्यक'},
   'exercises_no_equipment': {'en': 'No equipment', 'es': 'Sin equipo', 'fr': "Sans équipement", 'de': 'Keine Ausrüstung', 'hi': 'कोई उपकरण नहीं'},
+  'exercises_mark_completed': {'en': 'Mark as completed', 'es': 'Marcar como completado', 'fr': 'Marquer comme terminé', 'de': 'Als erledigt markieren', 'hi': 'पूर्ण के रूप में चिह्नित करें'},
+  'exercises_completed_label': {'en': 'Completed today · tap to undo', 'es': 'Completado hoy · toca para deshacer', 'fr': "Terminé aujourd'hui · touchez pour annuler", 'de': 'Heute erledigt · zum Rückgängigmachen tippen', 'hi': 'आज पूरा हुआ · पूर्ववत करने के लिए टैप करें'},
 
   // --- WorkoutPlanScreen ---
   'exercises_your_plan_title': {'en': 'Your Plan', 'es': 'Tu Plan', 'fr': 'Votre Plan', 'de': 'Dein Plan', 'hi': 'आपकी योजना'},

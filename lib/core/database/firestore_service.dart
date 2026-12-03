@@ -176,7 +176,8 @@ class FirestoreService {
 
   /// Cache entries that are generated content (AI meal plans), as opposed to
   /// user settings like `settings_*` / `reminders_*` / premium status.
-  static bool _isGeneratedCacheKey(String key) => key.startsWith('meal_plan_');
+  static bool _isGeneratedCacheKey(String key) =>
+      key.startsWith('meal_plan_') || key.startsWith('completed_exercises_');
 
   /// Used by "Restart Data": wipes all logged progress (weight, water,
   /// workouts, meals) and generated meal plans, but keeps the profile and

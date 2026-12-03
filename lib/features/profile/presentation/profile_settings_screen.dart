@@ -17,6 +17,7 @@ import '../../tracking/presentation/providers/water_intake_provider.dart';
 import '../../tracking/presentation/providers/weight_log_provider.dart';
 import '../domain/entities/user_profile.dart';
 import 'pages/profile_input_screen.dart';
+import 'providers/profile_provider.dart';
 import 'upgrade_premium_screen.dart';
 import 'reminders_screen.dart';
 
@@ -52,7 +53,8 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
   bool _isPremium = false;
   bool _busy = false;
 
-  /// Editable copy of the profile so edits made here show immediately.
+  /// Live profile from [ProfileProvider], so edits made here (or anywhere
+  /// else) show immediately on every screen.
   UserProfile? _profile;
 
   @override
@@ -60,6 +62,12 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
     super.initState();
     _profile = widget.profile;
     _loadSettings();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _profile = context.watch<ProfileProvider>().profile ?? widget.profile;
   }
 
   Future<void> _loadSettings() async {
@@ -272,10 +280,19 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
       'currentWeightKg': currentWeightKg,
       'targetWeightKg': targetWeightKg,
       'goal': goal.name,
+      'primaryGoal': ProfileProvider.primaryGoalFor(goal, profile.primaryGoal),
     });
-    setState(() => _profile = updated);
+    final goalChanged = profile.goal != updated.goal ||
+        profile.targetWeightKg != updated.targetWeightKg ||
+        profile.currentWeightKg != updated.currentWeightKg ||
+        profile.heightCm != updated.heightCm ||
+        profile.age != updated.age;
+    final mealPlanProvider = context.read<MealPlanProvider>();
     try {
-      await FirestoreService().saveProfile(updated);
+      // Updates every screen immediately, then persists.
+      await context.read<ProfileProvider>().save(updated);
+      // Calorie/macro targets depend on goal & body stats — recompute them.
+      if (goalChanged) mealPlanProvider.submitProfileAndGenerate(updated);
       if (!mounted) return;
       _toast(context.tr('settings_profile_saved_toast'));
     } catch (e) {
@@ -378,9 +395,8 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
       ...profile.toJson(),
       'restDays': restDays,
     });
-    setState(() => _profile = updated);
     try {
-      await FirestoreService().saveProfile(updated);
+      await context.read<ProfileProvider>().save(updated);
       if (!mounted) return;
       _toast(context.tr('settings_rest_days_saved_toast'));
     } catch (e) {
@@ -813,11 +829,13 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
     final weeklyPlanProvider = context.read<WeeklyMealPlanProvider>();
     final workoutProvider = context.read<WorkoutProgressProvider>();
     final mealLogProvider = context.read<MealLogProvider>();
+    final profileProvider = context.read<ProfileProvider>();
     setState(() => _busy = true);
     try {
       await FirestoreService().clearAllData();
       await NotificationService().cancelAll();
       if (!mounted) return;
+      profileProvider.clear();
       await waterProvider.load();
       await weightProvider.load();
       await workoutProvider.load();

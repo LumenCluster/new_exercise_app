@@ -102,7 +102,7 @@ class ExerciseRepositoryImpl implements ExerciseRepository {
 
   @override
   Future<List<Exercise>> recommendedForProfile(UserProfile profile) async {
-    final goal = _goalFromPrimaryGoal(profile.primaryGoal);
+    final goal = _goalFromPrimaryGoal(profile.workoutGoal);
     var exercises = await recommendedSession(goal);
 
     if (profile.considerations.contains('no_equipment')) {

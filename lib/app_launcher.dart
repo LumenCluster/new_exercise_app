@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'core/database/firestore_service.dart';
 import 'features/dashboard/presentation/dashboard_screen.dart';
 import 'features/meal_plan/presentation/providers/meal_plan_provider.dart';
 import 'features/profile/presentation/pages/profile_input_screen.dart';
+import 'features/profile/presentation/providers/profile_provider.dart';
 
 /// Decides whether to show onboarding or the dashboard on app start,
 /// based on whether a profile has already been saved from a previous session.
@@ -27,7 +27,7 @@ class _AppLauncherState extends State<AppLauncher> {
 
   Future<void> _checkExistingProfile() async {
     try {
-      final profile = await FirestoreService().getProfile();
+      final profile = await context.read<ProfileProvider>().load();
       if (!mounted) return;
 
       if (profile != null) {

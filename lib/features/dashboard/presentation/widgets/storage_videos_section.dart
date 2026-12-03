@@ -55,7 +55,7 @@ class StorageVideosSection extends StatefulWidget {
 }
 
 class _StorageVideosSectionState extends State<StorageVideosSection> {
-  int _selectedCategory = 0; // Full Body
+  int _selectedCategory = 0; // The user's goal
   List<WorkoutVideo> _videos = [];
   bool _loading = true;
   bool _failed = false;
@@ -64,13 +64,35 @@ class _StorageVideosSectionState extends State<StorageVideosSection> {
   /// category doesn't list it again.
   final Map<String, List<WorkoutVideo>> _cache = {};
 
-  _WorkoutCategory get _category => _categories[_selectedCategory];
+  /// The user's goal comes first (selected by default), so the list shows the
+  /// goal's exercises and switches with it; the fixed categories follow.
+  List<_WorkoutCategory> get _allCategories => [
+        (
+          labelKey: widget.goalLabelKey,
+          folder: GoalVideoRemoteDataSource.folderFor(widget.primaryGoal),
+        ),
+        ..._categories,
+      ];
+
+  _WorkoutCategory get _category => _allCategories[_selectedCategory];
   String get _folder => _category.folder;
 
   @override
   void initState() {
     super.initState();
     _loadVideos();
+  }
+
+  @override
+  void didUpdateWidget(covariant StorageVideosSection oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // Goal changed (e.g. in Profile Settings): show the new goal's exercises.
+    if (oldWidget.primaryGoal != widget.primaryGoal) {
+      _selectedCategory = 0;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _loadVideos();
+      });
+    }
   }
 
   void _selectCategory(int index) {
@@ -323,7 +345,7 @@ class _StorageVideosSectionState extends State<StorageVideosSection> {
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         physics: const BouncingScrollPhysics(),
-        itemCount: _categories.length,
+        itemCount: _allCategories.length,
         separatorBuilder: (_, _) => const SizedBox(width: 8),
         itemBuilder: (context, index) {
           final isSelected = index == _selectedCategory;
@@ -339,7 +361,7 @@ class _StorageVideosSectionState extends State<StorageVideosSection> {
                 border: Border.all(color: isSelected ? _primaryDark : Colors.black12),
               ),
               child: Text(
-                context.tr(_categories[index].labelKey),
+                context.tr(_allCategories[index].labelKey),
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w600,

@@ -2,7 +2,8 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../profile/domain/entities/user_profile.dart';
-import '../../../meal_plan/presentation/providers/meal_plan_provider.dart' show LoadState;
+import '../../../profile/presentation/providers/profile_provider.dart';
+import '../../../meal_plan/presentation/providers/meal_plan_provider.dart' show LoadState, MealPlanProvider;
 import '../../../meal_plan/presentation/providers/weekly_meal_plan_provider.dart';
 import '../../../meal_plan/presentation/pages/meal_detail_screen.dart';
 import '../../../tracking/presentation/providers/water_intake_provider.dart';
@@ -77,9 +78,15 @@ class _ReportScreenState extends State<ReportScreen> {
 
   int _selectedTabIndex = 0; // 0: Weight, 1: Nutrition, 2: Achievements
 
-  /// Editable copy of the profile so a goal set here updates the UI. Starts as
-  /// the profile passed in, then tracks any goal the user sets.
+  /// Live profile from [ProfileProvider], so a goal changed here or in
+  /// Profile Settings updates this screen (and every other one) immediately.
   UserProfile? _profile;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _profile = context.watch<ProfileProvider>().profile ?? widget.profile;
+  }
 
   /// Today and the next 6 days — the meal plan's week (Nutrition tab).
   late final List<DateTime> _weekDays;
@@ -152,21 +159,37 @@ class _ReportScreenState extends State<ReportScreen> {
         : (history.isNotEmpty ? history.first.weight : null);
     final current = history.isNotEmpty ? history.last.weight : profile?.currentWeightKg;
     final target = profile?.targetWeightKg;
+    // Label always reflects the goal chosen in Profile Settings.
+    final labelKey = _goalLabelKey(profile?.goal);
 
     if (start == null || current == null || target == null) {
-      return _GoalProgress(start: start, current: current, target: target, goalLabelKey: 'report_weight_goal');
+      return _GoalProgress(start: start, current: current, target: target, goalLabelKey: labelKey);
     }
     if (profile!.goal == Goal.lose && start > target) {
       final percent = ((start - current) / (start - target)).clamp(0.0, 1.0);
-      return _GoalProgress(start: start, current: current, target: target, percent: percent, goalLabelKey: 'report_weight_loss_goal');
+      return _GoalProgress(start: start, current: current, target: target, percent: percent, goalLabelKey: labelKey);
     }
     if (profile.goal == Goal.gain && target > start) {
       final percent = ((current - start) / (target - start)).clamp(0.0, 1.0);
-      return _GoalProgress(start: start, current: current, target: target, percent: percent, goalLabelKey: 'report_weight_gain_goal');
+      return _GoalProgress(start: start, current: current, target: target, percent: percent, goalLabelKey: labelKey);
     }
     final maxDeviation = (start - target).abs().clamp(0.5, double.infinity);
     final percent = (1 - ((current - target).abs() / maxDeviation)).clamp(0.0, 1.0);
-    return _GoalProgress(start: start, current: current, target: target, percent: percent, goalLabelKey: 'report_maintain_weight');
+    return _GoalProgress(start: start, current: current, target: target, percent: percent, goalLabelKey: labelKey);
+  }
+
+  /// Translation key for the user's primary goal (lose / gain / maintain).
+  String _goalLabelKey(Goal? goal) {
+    switch (goal) {
+      case Goal.lose:
+        return 'report_weight_loss_goal';
+      case Goal.gain:
+        return 'report_weight_gain_goal';
+      case Goal.maintain:
+        return 'report_maintain_weight';
+      case null:
+        return 'report_weight_goal';
+    }
   }
 
   List<WorkoutSession> _sessionsThisWeek(WorkoutProgressProvider workouts) {
@@ -327,10 +350,13 @@ class _ReportScreenState extends State<ReportScreen> {
       ...profile.toJson(),
       'targetWeightKg': target,
       'goal': goal.name,
+      'primaryGoal': ProfileProvider.primaryGoalFor(goal, profile.primaryGoal),
     });
-    setState(() => _profile = updated);
+    final mealPlanProvider = context.read<MealPlanProvider>();
     try {
-      await FirestoreService().saveProfile(updated);
+      await context.read<ProfileProvider>().save(updated);
+      // Calorie/macro targets depend on the goal — recompute them.
+      if (profile.goal != updated.goal) mealPlanProvider.submitProfileAndGenerate(updated);
     } catch (e) {
       debugPrint('Save goal failed: $e');
     }

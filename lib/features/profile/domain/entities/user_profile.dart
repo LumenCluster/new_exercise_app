@@ -74,6 +74,26 @@ class UserProfile {
     this.restDays = const [DateTime.wednesday, DateTime.sunday],
   });
 
+  /// Primary-goal id matching [goal] ('weight_loss', 'weight_gain',
+  /// 'muscle_gain', 'maintain_weight'). Keeps 'muscle_gain' when [goal] is
+  /// still gain.
+  static String primaryGoalFor(Goal goal, String? current) {
+    switch (goal) {
+      case Goal.lose:
+        return 'weight_loss';
+      case Goal.gain:
+        return current == 'muscle_gain' ? 'muscle_gain' : 'weight_gain';
+      case Goal.maintain:
+        return 'maintain_weight';
+    }
+  }
+
+  /// The goal that picks workouts/exercises everywhere in the app. It always
+  /// follows the user's current [goal] (which Profile Settings and Report
+  /// edit), so a stale onboarding [primaryGoal] can't keep showing the old
+  /// goal's exercises.
+  String get workoutGoal => primaryGoalFor(goal, primaryGoal);
+
   Map<String, dynamic> toJson() => {
         'name': name,
         'country': country,

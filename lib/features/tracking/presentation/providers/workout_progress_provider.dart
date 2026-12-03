@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:untitled/core/database/firestore_service.dart';
 
@@ -73,6 +74,45 @@ class WorkoutProgressProvider extends ChangeNotifier {
 
   /// Recorded sessions, newest first.
   List<WorkoutSession> sessions = [];
+
+  /// Exercises completed today, as normalized names (see [exerciseKey]).
+  /// Filled by the workout player when an exercise's last set is done, and
+  /// by "Mark as completed" in the Exercise Library.
+  Set<String> completedExercisesToday = {};
+
+  /// Normalizes an exercise name so "Hip Flexor Stretch", "hip_flexor_stretch"
+  /// and "hip-flexor stretch" all match.
+  static String exerciseKey(String name) {
+    final key = name.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]'), '');
+    // Non-Latin or symbol-only names would all collapse to "" and match each
+    // other, so fall back to the raw (trimmed, lowercased) name.
+    return key.isNotEmpty ? key : name.trim().toLowerCase();
+  }
+
+  String get _completedCacheKey => 'completed_exercises_$_todayKey';
+
+  bool isExerciseCompleted(String name) {
+    final key = exerciseKey(name);
+    return key.isNotEmpty && completedExercisesToday.contains(key);
+  }
+
+  Future<void> _persistCompletedExercises() =>
+      FirestoreService().setCacheValue(_completedCacheKey, jsonEncode(completedExercisesToday.toList()));
+
+  /// Marks [name] as completed today.
+  Future<void> markExerciseCompleted(String name) async {
+    if (!completedExercisesToday.add(exerciseKey(name))) return;
+    notifyListeners();
+    await _persistCompletedExercises();
+  }
+
+  /// Toggles [name]'s completed state for today.
+  Future<void> toggleExerciseCompleted(String name) async {
+    final key = exerciseKey(name);
+    if (!completedExercisesToday.remove(key)) completedExercisesToday.add(key);
+    notifyListeners();
+    await _persistCompletedExercises();
+  }
 
   /// Seconds of the workout currently open in the player. Ticks every second
   /// on its own notifier so only widgets showing live time rebuild, not every
@@ -193,12 +233,20 @@ class WorkoutProgressProvider extends ChangeNotifier {
       service.getWorkoutSetsPlayed(today),
       service.getActiveWorkoutDates(),
       service.getWorkoutSessions(),
+      service.getCacheValue(_completedCacheKey),
     ]);
     setsPlayed = results[0] as int? ?? 0;
     activeDates = (results[1] as List<String>).toSet();
     sessions = [
       for (final map in results[2] as List<Map<String, dynamic>>) WorkoutSession.fromMap(map),
     ];
+    final completedJson = results[3] as String?;
+    completedExercisesToday = {};
+    if (completedJson != null) {
+      try {
+        completedExercisesToday = (jsonDecode(completedJson) as List).cast<String>().toSet();
+      } catch (_) {}
+    }
     loaded = true;
     notifyListeners();
   }

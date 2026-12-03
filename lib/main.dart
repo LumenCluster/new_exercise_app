@@ -16,6 +16,7 @@ import 'features/exercises/domain/repositories/exercise_repository.dart';
 import 'features/coach/data/datasources/coach_remote_data_source.dart';
 import 'features/coach/data/repositories/coach_repository_impl.dart';
 import 'features/coach/domain/repositories/coach_repository.dart';
+import 'features/profile/presentation/providers/profile_provider.dart';
 import 'features/tracking/presentation/providers/meal_log_provider.dart';
 import 'features/tracking/presentation/providers/water_intake_provider.dart';
 import 'features/tracking/presentation/providers/weight_log_provider.dart';
@@ -52,6 +53,9 @@ void main() async {
         Provider<MealRepository>.value(value: mealRepository),
         Provider<ExerciseRepository>.value(value: exerciseRepository),
         Provider<CoachRepository>.value(value: coachRepository),
+        ChangeNotifierProvider(
+          create: (_) => ProfileProvider(),
+        ),
         ChangeNotifierProvider(
           create: (_) => MealPlanProvider(repository: mealRepository),
         ),

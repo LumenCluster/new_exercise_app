@@ -79,6 +79,10 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen> {
   int _setsThisSession = 0;
   bool _sessionRecorded = false;
 
+  /// Exercises whose sets were all completed this session (skipped ones are
+  /// not included), for the summary screen.
+  final List<String> _completedThisSession = [];
+
   WorkoutVideo get _current => _playlist[_index];
 
   @override
@@ -154,6 +158,15 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen> {
     if (_currentSet < _sets) {
       setState(() => _currentSet++);
     } else {
+      // All sets done (not skipped): mark it completed so it shows green in
+      // the Exercise Library.
+      final video = _playlist[_index];
+      _completedThisSession.add(video.name);
+      final progress = context.read<WorkoutProgressProvider>();
+      // Unique key for this video (Plan/Dashboard lists), plus its name so
+      // a library exercise with the same name matches too.
+      progress.markExerciseCompleted(video.storagePath);
+      progress.markExerciseCompleted(video.name);
       _goToNextExercise();
     }
   }
@@ -189,7 +202,8 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen> {
             totalSets: _playlist.length * _sets,
             caloriesBurned:
                 WorkoutProgressProvider.kcalForSets(_setsThisSession, bodyWeight),
-            completedExercises: [for (final v in _playlist) v.name],
+            completedExercises: List.of(_completedThisSession),
+            totalExercises: _playlist.length,
           ),
         ),
       );
@@ -643,8 +657,11 @@ class WorkoutCompleteScreen extends StatelessWidget {
   /// Calories burned, derived from [setsCompleted].
   final int caloriesBurned;
 
-  /// Names of the exercises in the workout, in order.
+  /// Names of the exercises actually completed (all sets done), in order.
   final List<String> completedExercises;
+
+  /// Number of exercises in the whole workout.
+  final int totalExercises;
 
   const WorkoutCompleteScreen({
     super.key,
@@ -653,6 +670,7 @@ class WorkoutCompleteScreen extends StatelessWidget {
     this.totalSets = 0,
     this.caloriesBurned = 0,
     this.completedExercises = const [],
+    this.totalExercises = 0,
   });
 
   String _formatDuration() {
@@ -777,7 +795,7 @@ class WorkoutCompleteScreen extends StatelessWidget {
                           style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: AppColors.textPrimary),
                         ),
                         Text(
-                          context.tr('exercises_count_of_count', {'a': '${completedExercises.length}', 'b': '${completedExercises.length}'}),
+                          context.tr('exercises_count_of_count', {'a': '${completedExercises.length}', 'b': '${totalExercises > 0 ? totalExercises : completedExercises.length}'}),
                           style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.activeGreen),
                         ),
                       ],

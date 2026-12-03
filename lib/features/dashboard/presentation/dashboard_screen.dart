@@ -1,10 +1,10 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import '../../../core/database/firestore_service.dart';
 import '../../../core/notifications/background_activity.dart';
 import '../../../core/notifications/reminder_preferences.dart';
 import '../../profile/domain/entities/user_profile.dart';
+import '../../profile/presentation/providers/profile_provider.dart';
 import '../../meal_plan/domain/entities/meal.dart';
 import '../../meal_plan/presentation/providers/meal_plan_provider.dart';
 import '../../meal_plan/presentation/pages/meal_detail_screen.dart';
@@ -60,11 +60,21 @@ class _DashboardScreenState extends State<DashboardScreen> {
     await BackgroundActivity.maybePrompt(context);
   }
 
+  /// Keeps [_profile] in sync with [ProfileProvider], so edits made in
+  /// Profile Settings (e.g. the weight goal) show here immediately.
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final provider = context.watch<ProfileProvider>();
+    if (provider.isLoaded) _profile = provider.profile;
+  }
+
   Future<void> _loadProfile() async {
-    final profile = await FirestoreService().getProfile();
+    final provider = context.read<ProfileProvider>();
+    if (!provider.isLoaded) await provider.load();
     if (!mounted) return;
     setState(() {
-      _profile = profile;
+      _profile = provider.profile;
       _isLoading = false;
     });
   }
@@ -106,7 +116,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   // directly instead of loading a fallback folder first.
                   if (!_isLoading) ...[
                     StorageVideosSection(
-                      primaryGoal: _profile?.primaryGoal,
+                      primaryGoal: _profile?.workoutGoal,
                       titleKey: 'dashboard_todays_workout',
                       trailing: GestureDetector(
                         onTap: _openWorkoutPlan,

@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import 'package:untitled/features/exercises/domain/entities/exercise.dart';
+import 'package:untitled/features/tracking/presentation/providers/workout_progress_provider.dart';
 import 'package:untitled/features/exercises/domain/repositories/exercise_repository.dart';
 import 'package:untitled/features/profile/domain/entities/user_profile.dart';
+import 'package:untitled/features/profile/presentation/providers/profile_provider.dart';
 import 'package:untitled/core/widgets/app_bottom_nav_bar.dart';
 import 'package:untitled/core/localization/app_localizations.dart';
 
@@ -16,12 +19,38 @@ class ExerciseLibraryScreen extends StatefulWidget {
 
 class _ExerciseLibraryScreenState extends State<ExerciseLibraryScreen> {
   FitnessGoal? _selectedGoal;
-  late Future<List<Exercise>> _future;
+  Future<List<Exercise>>? _future;
+
+  /// The profile goal last applied as the filter, so a goal change made
+  /// elsewhere (Profile Settings, Report) switches this list too.
+  String? _appliedPrimaryGoal;
+  bool _initialized = false;
+
+  static FitnessGoal _fitnessGoalFor(String? primaryGoal) {
+    switch (primaryGoal) {
+      case 'weight_loss':
+        return FitnessGoal.loseWeight;
+      case 'weight_gain':
+        return FitnessGoal.gainWeight;
+      case 'muscle_gain':
+        return FitnessGoal.gainMuscle;
+      default:
+        return FitnessGoal.maintainWeight;
+    }
+  }
 
   @override
-  void initState() {
-    super.initState();
-    _future = widget.repository.all();
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final profile = context.watch<ProfileProvider>().profile ?? widget.profile;
+    final primaryGoal = profile?.workoutGoal;
+    if (!_initialized || primaryGoal != _appliedPrimaryGoal) {
+      _initialized = true;
+      _appliedPrimaryGoal = primaryGoal;
+      // Default to the user's goal; "All" stays one tap away.
+      _selectedGoal = profile == null ? null : _fitnessGoalFor(primaryGoal);
+      _future = _selectedGoal == null ? widget.repository.all() : widget.repository.byGoal(_selectedGoal!);
+    }
   }
 
   void _applyGoal(FitnessGoal? goal) {
@@ -144,17 +173,34 @@ class _ExerciseTile extends StatelessWidget {
   final Exercise exercise;
   const _ExerciseTile({required this.exercise});
 
+  static const _completedGreen = Color(0xFF95C637);
+  static const _completedBg = Color(0xFFEBF5DB);
+
   @override
   Widget build(BuildContext context) {
+    // Rebuilds only this tile when its completed state changes.
+    final completed = context.select<WorkoutProgressProvider, bool>(
+      (p) => p.isExerciseCompleted(exercise.name),
+    );
+    final cardShape = RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(12),
+      side: completed ? const BorderSide(color: _completedGreen, width: 1.5) : BorderSide.none,
+    );
+
     return Card(
       margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       clipBehavior: Clip.antiAlias,
+      color: completed ? _completedBg : null,
+      shape: cardShape,
       child: ExpansionTile(
+        shape: cardShape,
+        collapsedShape: cardShape,
         leading: _ExerciseThumbnail(gifAsset: exercise.gifAsset),
         title: Text(exercise.name, style: const TextStyle(fontWeight: FontWeight.w600)),
         subtitle: Text(
           '${exercise.difficulty.label} · ${exercise.prescriptionLabel}',
         ),
+        trailing: completed ? const Icon(Icons.check_circle_rounded, color: _completedGreen) : null,
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
@@ -190,6 +236,30 @@ class _ExerciseTile extends StatelessWidget {
                     padding: const EdgeInsets.only(bottom: 4),
                     child: Text('${entry.key + 1}. ${entry.value}'),
                   ),
+                ),
+                const SizedBox(height: 12),
+                SizedBox(
+                  width: double.infinity,
+                  child: completed
+                      ? OutlinedButton.icon(
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: _completedGreen,
+                            side: const BorderSide(color: _completedGreen),
+                          ),
+                          onPressed: () => context
+                              .read<WorkoutProgressProvider>()
+                              .toggleExerciseCompleted(exercise.name),
+                          icon: const Icon(Icons.check_circle_rounded),
+                          label: Text(context.tr('exercises_completed_label')),
+                        )
+                      : FilledButton.icon(
+                          style: FilledButton.styleFrom(backgroundColor: _completedGreen),
+                          onPressed: () => context
+                              .read<WorkoutProgressProvider>()
+                              .markExerciseCompleted(exercise.name),
+                          icon: const Icon(Icons.check_rounded),
+                          label: Text(context.tr('exercises_mark_completed')),
+                        ),
                 ),
               ],
             ),
