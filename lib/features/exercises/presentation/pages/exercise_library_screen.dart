@@ -7,6 +7,7 @@ import 'package:untitled/features/profile/domain/entities/user_profile.dart';
 import 'package:untitled/features/profile/presentation/providers/profile_provider.dart';
 import 'package:untitled/core/widgets/app_bottom_nav_bar.dart';
 import 'package:untitled/core/localization/app_localizations.dart';
+import 'package:untitled/ads/banner_ad_slot.dart';
 
 class ExerciseLibraryScreen extends StatefulWidget {
   final ExerciseRepository repository;
@@ -128,6 +129,12 @@ class _ExerciseLibraryScreenState extends State<ExerciseLibraryScreen> {
             right: 16,
             bottom: 16,
             child: AppBottomNavBar(currentTab: AppTab.discover, profile: widget.profile),
+          ),
+          const Positioned(
+            left: 16,
+            right: 16,
+            bottom: 84,
+            child: BannerAdSlot(),
           ),
         ],
       ),

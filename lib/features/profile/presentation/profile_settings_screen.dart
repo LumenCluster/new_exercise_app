@@ -20,6 +20,10 @@ import 'pages/profile_input_screen.dart';
 import 'providers/profile_provider.dart';
 import 'upgrade_premium_screen.dart';
 import 'reminders_screen.dart';
+import '../../../ads/ad_free_session.dart';
+import '../../../ads/ad_ids.dart';
+import '../../../ads/rewarded_ad_manager.dart';
+import '../../../ads/native_ad_widget.dart';
 
 class ProfileSettingsScreen extends StatefulWidget {
   final UserProfile? profile;
@@ -62,6 +66,7 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
     super.initState();
     _profile = widget.profile;
     _loadSettings();
+    RewardedAdManager.instance.preload();
   }
 
   @override
@@ -92,6 +97,31 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
 
   Future<void> _persist(String key, String value) async {
     await FirestoreService().setCacheValue(key, value);
+  }
+
+  Future<void> _watchForAdFreeSession() async {
+    if (!RewardedAdManager.instance.isReady) {
+      await RewardedAdManager.instance.preload();
+      if (!mounted) return;
+      if (!RewardedAdManager.instance.isReady) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('The ad is not ready yet. Please try again shortly.')),
+        );
+        return;
+      }
+    }
+    final earned = await RewardedAdManager.instance.show();
+    if (!mounted) return;
+    setState(() {});
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          earned
+              ? 'Ad-free session unlocked for 30 minutes.'
+              : 'No reward was earned.',
+        ),
+      ),
+    );
   }
 
   /// Formats a weight/height without a trailing ".0".
@@ -560,7 +590,51 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
                           ),
                         ),
                       ),
+                      if (AdIds.rewarded.isNotEmpty)
+                        _SettingsItem(
+                          icon: Icons.play_circle_outline_rounded,
+                          iconBg: const Color(0xFFE0F2F1),
+                          iconColor: const Color(0xFF26A69A),
+                          title: 'Watch ad for 30 minutes ad-free',
+                          subtitle: AdFreeSession.instance.isActive
+                              ? 'Active for ${AdFreeSession.instance.remaining.inMinutes} more min'
+                              : 'Optional reward - no purchase needed',
+                          onTap: RewardedAdManager.instance.isReady
+                              ? _watchForAdFreeSession
+                              : () async {
+                                  await RewardedAdManager.instance.preload();
+                                  if (mounted) setState(() {});
+                                },
+                          customWidget: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 9,
+                              vertical: 6,
+                            ),
+                            decoration: BoxDecoration(
+                              color: RewardedAdManager.instance.isReady
+                                  ? activeGreenBg
+                                  : borderColor,
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: Text(
+                              RewardedAdManager.instance.isReady
+                                  ? 'WATCH'
+                                  : 'LOADING',
+                              style: TextStyle(
+                                fontSize: 10,
+                                fontWeight: FontWeight.bold,
+                                color: RewardedAdManager.instance.isReady
+                                    ? activeGreen
+                                    : textSecondary,
+                              ),
+                            ),
+                          ),
+                        ),
                     ]),
+                    const SizedBox(height: 20),
+
+                    // P1: Native ad between Upgrade and Support.
+                    const NooraniNativeAd(),
                     const SizedBox(height: 20),
 
                     // Support Section

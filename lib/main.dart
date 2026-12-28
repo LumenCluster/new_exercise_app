@@ -25,12 +25,18 @@ import 'core/constants/app_colors.dart';
 import 'core/localization/app_localizations.dart';
 import 'core/localization/locale_provider.dart';
 import 'core/notifications/notification_service.dart';
+import 'ads/ad_free_session.dart';
+import 'ads/app_open_ad_manager.dart';
+import 'ads/ads_bootstrap.dart';
 import 'app_launcher.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp();
   await NotificationService().init();
+  await AdFreeSession.instance.load();
+  await AdsBootstrap.ensureInitialized();
+  AppOpenAdManager.instance.start();
 
   final client = http.Client();
 

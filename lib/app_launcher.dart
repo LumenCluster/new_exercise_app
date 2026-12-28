@@ -4,6 +4,7 @@ import 'features/dashboard/presentation/dashboard_screen.dart';
 import 'features/meal_plan/presentation/providers/meal_plan_provider.dart';
 import 'features/profile/presentation/pages/profile_input_screen.dart';
 import 'features/profile/presentation/providers/profile_provider.dart';
+import 'ads/app_open_ad_manager.dart';
 
 /// Decides whether to show onboarding or the dashboard on app start,
 /// based on whether a profile has already been saved from a previous session.
@@ -32,6 +33,10 @@ class _AppLauncherState extends State<AppLauncher> {
 
       if (profile != null) {
         context.read<MealPlanProvider>().submitProfileAndGenerate(profile);
+        AppOpenAdManager.instance.setOnboarding(false);
+        AppOpenAdManager.instance.loadAndShow();
+      } else {
+        AppOpenAdManager.instance.setOnboarding(true);
       }
 
       setState(() {

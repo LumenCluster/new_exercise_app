@@ -15,6 +15,8 @@ import '../../../../core/localization/app_localizations.dart';
 import '../../data/datasources/goal_video_remote_data_source.dart';
 import '../../domain/entities/workout_video.dart';
 import '../active_workout_screen.dart';
+import '../../../../ads/native_ad_widget.dart';
+import '../../../../ads/banner_ad_slot.dart';
 
 class _PlanColors {
   static const background = Color(0xFFF7F3E7);
@@ -86,7 +88,12 @@ class _WorkoutPlanScreenState extends State<WorkoutPlanScreen> {
     final today = DateTime.now();
     _planDays = List.generate(5, (i) => DateTime(today.year, today.month, today.day + i));
     _loadVideos();
-    _ensureMealsForSelectedDay();
+    // Defer the first meal load: when this tab is built inside the tab view
+    // during the parent's build, calling the provider synchronously here would
+    // trigger notifyListeners() mid-build ("setState during build").
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _ensureMealsForSelectedDay();
+    });
   }
 
   void _ensureMealsForSelectedDay() {
@@ -188,6 +195,10 @@ class _WorkoutPlanScreenState extends State<WorkoutPlanScreen> {
 
                   // --- Workout Plan Horizontal Cards Section ---
                   _buildWorkoutPlanSection(),
+                  const SizedBox(height: 16),
+
+                  // --- Native ad between plan content sections ---
+                  const NooraniNativeAd(),
                   const SizedBox(height: 12),
 
                   // --- Built-in Rest Days Banner ---
@@ -206,6 +217,12 @@ class _WorkoutPlanScreenState extends State<WorkoutPlanScreen> {
               right: 20,
               bottom: 16,
               child: _buildBottomNavigationBar(),
+            ),
+            const Positioned(
+              left: 20,
+              right: 20,
+              bottom: 84,
+              child: BannerAdSlot(),
             ),
           ],
         ),

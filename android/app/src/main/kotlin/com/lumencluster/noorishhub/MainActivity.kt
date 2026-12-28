@@ -9,10 +9,16 @@ import android.provider.Settings
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
+import io.flutter.plugins.googlemobileads.GoogleMobileAdsPlugin
 
 class MainActivity : FlutterActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        GoogleMobileAdsPlugin.registerNativeAdFactory(
+            flutterEngine,
+            "noorishNativeAd",
+            NoorishNativeAdFactory(layoutInflater),
+        )
 
         // Lets reminders ask the user to allow background activity on phones
         // whose battery savers block scheduled notifications.
@@ -29,6 +35,14 @@ class MainActivity : FlutterActivity() {
                     else -> result.notImplemented()
                 }
             }
+    }
+
+    override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
+        GoogleMobileAdsPlugin.unregisterNativeAdFactory(
+            flutterEngine,
+            "noorishNativeAd",
+        )
+        super.cleanUpFlutterEngine(flutterEngine)
     }
 
     private fun isIgnoringBatteryOptimizations(): Boolean {

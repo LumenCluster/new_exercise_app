@@ -8,6 +8,7 @@ import '../../tracking/presentation/providers/workout_progress_provider.dart';
 import '../../tracking/presentation/providers/weight_log_provider.dart';
 import '../domain/entities/workout_video.dart';
 import 'widgets/exercise_video_player.dart';
+import '../../../../ads/interstitial_ad_manager.dart';
 
 // --- Colors ---
 // Values from the Figma "active-workout-session" frame (375:1007).
@@ -82,6 +83,7 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen> {
   /// Exercises whose sets were all completed this session (skipped ones are
   /// not included), for the summary screen.
   final List<String> _completedThisSession = [];
+  int _motivationBreakCount = 0;
 
   WorkoutVideo get _current => _playlist[_index];
 
@@ -89,6 +91,7 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen> {
   void initState() {
     super.initState();
     _progress = context.read<WorkoutProgressProvider>();
+    InterstitialAdManager.instance.preload();
     final start = widget.startIndex.clamp(0, widget.videos.length - 1);
     _playlist = [
       ...widget.videos.sublist(start),
@@ -177,13 +180,42 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen> {
     if (_finished) return;
     // Can't move on (or skip) while a rest is in progress.
     if (_resting) return;
+    final completedIndex = _index + 1;
+
+    if (_index + 1 < _playlist.length &&
+        _motivationBreakEligible(completedIndex)) {
+      void continueWorkout() {
+        if (!mounted) return;
+        InterstitialAdManager.instance.preload();
+        _advanceToNextExercise(completedIndex);
+      }
+
+      if (_motivationBreakCount < 6) {
+        _motivationBreakCount++;
+        InterstitialAdManager.instance.maybeShow(
+          onDismissed: continueWorkout,
+        );
+        return;
+      }
+    }
+
+    _advanceToNextExercise(completedIndex);
+  }
+
+  bool _motivationBreakEligible(int completedIndex) {
+    if (completedIndex == 1 || completedIndex == 2) return true;
+    if (completedIndex == (_playlist.length / 2).ceil()) return true;
+    if (completedIndex == _playlist.length - 1) return true;
+    return false;
+  }
+
+  void _advanceToNextExercise(int completedIndex) {
     if (_index + 1 < _playlist.length) {
-      final completedExercises = _index + 1; // exercises finished so far
       setState(() {
         _index++;
         _currentSet = 1;
         // Rest after every 3 exercises, before the next one can be played.
-        if (completedExercises % _exercisesPerRest == 0) {
+        if (completedIndex % _exercisesPerRest == 0) {
           _restRemaining = _restSeconds;
         }
       });
@@ -193,21 +225,36 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen> {
       _recordSession();
       final bodyWeight =
           context.read<WeightLogProvider>().latestWeight ?? 70;
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(
-          builder: (context) => WorkoutCompleteScreen(
-            duration: Duration(seconds: _elapsed.inSeconds),
-            setsCompleted: _setsThisSession,
-            totalSets: _playlist.length * _sets,
-            caloriesBurned:
-                WorkoutProgressProvider.kcalForSets(_setsThisSession, bodyWeight),
-            completedExercises: List.of(_completedThisSession),
-            totalExercises: _playlist.length,
+      void openCompletion() {
+        if (!mounted) return;
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(
+            builder: (context) => WorkoutCompleteScreen(
+              duration: Duration(seconds: _elapsed.inSeconds),
+              setsCompleted: _setsThisSession,
+              totalSets: _playlist.length * _sets,
+              caloriesBurned:
+                  WorkoutProgressProvider.kcalForSets(_setsThisSession, bodyWeight),
+              completedExercises: List.of(_completedThisSession),
+              totalExercises: _playlist.length,
+            ),
           ),
-        ),
-      );
+        );
+      }
+
+      if (_motivationBreakCount < 6) {
+        _motivationBreakCount++;
+        InterstitialAdManager.instance.maybeShow(onDismissed: openCompletion);
+      } else {
+        openCompletion();
+      }
     }
+  }
+
+  void _skipExercise() {
+    if (_finished || _resting) return;
+    _advanceToNextExercise(_index + 1);
   }
 
   void _togglePause() => setState(() => _paused = !_paused);
@@ -625,7 +672,7 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen> {
           ),
           const SizedBox(height: 16),
           GestureDetector(
-            onTap: _resting ? null : _goToNextExercise,
+            onTap: _resting ? null : _skipExercise,
             child: Text(
               context.tr('exercises_skip_exercise'),
               style: TextStyle(

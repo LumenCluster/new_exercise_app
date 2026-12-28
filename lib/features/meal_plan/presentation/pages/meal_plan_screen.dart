@@ -5,6 +5,7 @@ import 'package:untitled/core/localization/app_localizations.dart';
 import 'package:untitled/features/meal_plan/domain/entities/meal.dart';
 import 'package:untitled/features/meal_plan/presentation/providers/meal_plan_provider.dart';
 import 'package:untitled/features/meal_plan/presentation/pages/meal_detail_screen.dart';
+import 'package:untitled/ads/native_ad_widget.dart';
 
 class MealPlanScreen extends StatelessWidget {
   const MealPlanScreen({super.key});
@@ -60,9 +61,17 @@ class MealPlanScreen extends StatelessWidget {
                   Expanded(
                     child: ListView.builder(
                       padding: const EdgeInsets.all(16),
-                      itemCount: provider.meals.length,
+                      itemCount: provider.meals.length +
+                          (provider.meals.length >= 4 ? 1 : 0),
                       itemBuilder: (context, index) {
-                        final meal = provider.meals[index];
+                        if (provider.meals.length >= 4 && index == 3) {
+                          return const NooraniNativeAd();
+                        }
+                        final mealIndex = index > 3 ? index - 1 : index;
+                        if (mealIndex >= provider.meals.length) {
+                          return const SizedBox.shrink();
+                        }
+                        final meal = provider.meals[mealIndex];
                         return _MealCard(meal: meal);
                       },
                     ),

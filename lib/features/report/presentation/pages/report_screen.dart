@@ -14,6 +14,8 @@ import '../../../../core/database/firestore_service.dart';
 import '../../../../core/utils/nutrition_calculator.dart';
 import '../../../../core/widgets/app_bottom_nav_bar.dart';
 import '../../../../core/localization/app_localizations.dart';
+import '../../../../ads/native_ad_widget.dart';
+import '../../../../ads/interstitial_ad_manager.dart';
 
 class _ReportColors {
   static const background = Color(0xFFF8F7F2);
@@ -102,6 +104,7 @@ class _ReportScreenState extends State<ReportScreen> {
     _weekDays = List.generate(7, (i) => DateTime(today.year, today.month, today.day + i));
     final monday = DateTime(today.year, today.month, today.day - (today.weekday - 1));
     _calendarWeek = List.generate(7, (i) => DateTime(monday.year, monday.month, monday.day + i));
+    InterstitialAdManager.instance.preload();
 
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (!mounted) return;
@@ -412,7 +415,16 @@ class _ReportScreenState extends State<ReportScreen> {
       children: [
         GestureDetector(
           onTap: () {
-            if (Navigator.canPop(context)) Navigator.pop(context);
+            if (!Navigator.canPop(context)) return;
+            void leaveReport() {
+              if (mounted && Navigator.canPop(context)) {
+                Navigator.pop(context);
+              }
+            }
+
+            InterstitialAdManager.instance.maybeShow(
+              onDismissed: leaveReport,
+            );
           },
           child: const Padding(
             padding: EdgeInsets.only(top: 4, right: 10),
@@ -615,8 +627,12 @@ class _ReportScreenState extends State<ReportScreen> {
             const SizedBox(height: 14),
             _buildWeightTimelineCard(weights),
             const SizedBox(height: 14),
+            const NooraniNativeAd(),
+            const SizedBox(height: 14),
             _buildWeeklyStreakCard(workouts),
             const SizedBox(height: 20),
+            const NooraniNativeAd(),
+            const SizedBox(height: 14),
             _buildExerciseHistory(workouts, weights),
           ],
         );

@@ -143,7 +143,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   // --- Weekly Activity Section ---
                   _buildWeeklyActivitySection(),
                   const SizedBox(height: 24),
-
                 ],
               ),
             ),
