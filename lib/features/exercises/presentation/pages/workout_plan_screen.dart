@@ -2,6 +2,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../profile/domain/entities/user_profile.dart';
+import '../../../profile/presentation/providers/profile_provider.dart';
 import '../../../meal_plan/domain/entities/meal.dart';
 import '../../../meal_plan/presentation/providers/meal_plan_provider.dart' show LoadState;
 import '../../../meal_plan/presentation/providers/weekly_meal_plan_provider.dart';
@@ -14,15 +15,17 @@ import '../../../../core/localization/app_localizations.dart';
 import '../../data/datasources/goal_video_remote_data_source.dart';
 import '../../domain/entities/workout_video.dart';
 import '../active_workout_screen.dart';
+import '../../../../ads/native_ad_widget.dart';
+import '../../../../ads/banner_ad_slot.dart';
 
 class _PlanColors {
-  static const background = Color(0xFFF9F8F3);
-  static const primaryDark = Color(0xFF1B2A26);
-  static const activeGreen = Color(0xFF8CC63F);
-  static const activeBgGreen = Color(0xFFEBF5E8);
+  static const background = Color(0xFFF7F3E7);
+  static const primaryDark = Color(0xFF15271B);
+  static const activeGreen = Color(0xFF95C637);
+  static const activeBgGreen = Color(0xFFEBF5DB);
   static const cardWhite = Colors.white;
-  static const textPrimary = Color(0xFF1B2A26);
-  static const textSecondary = Color(0xFF757575);
+  static const textPrimary = Color(0xFF15271B);
+  static const textSecondary = Color(0xFF64748B);
   static const cardLightBg = Color(0xFFEFEFE9);
 }
 
@@ -58,17 +61,43 @@ class _WorkoutPlanScreenState extends State<WorkoutPlanScreen> {
   bool _loading = true;
   String? _error;
 
+  /// Live profile from [ProfileProvider] so edits made in Profile Settings
+  /// (goal, rest days, …) show here immediately.
+  UserProfile? _liveProfile;
+  UserProfile? get _profile => _liveProfile ?? widget.profile;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final previousGoal = _profile?.workoutGoal;
+    _liveProfile = context.watch<ProfileProvider>().profile;
+    // Goal changed (e.g. in Profile Settings): load that goal's exercises.
+    if (_videosRequested && _profile?.workoutGoal != previousGoal) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _loadVideos();
+      });
+    }
+  }
+
+  /// Set once the first video load starts, so goal changes trigger reloads.
+  bool _videosRequested = false;
+
   @override
   void initState() {
     super.initState();
     final today = DateTime.now();
     _planDays = List.generate(5, (i) => DateTime(today.year, today.month, today.day + i));
     _loadVideos();
-    _ensureMealsForSelectedDay();
+    // Defer the first meal load: when this tab is built inside the tab view
+    // during the parent's build, calling the provider synchronously here would
+    // trigger notifyListeners() mid-build ("setState during build").
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _ensureMealsForSelectedDay();
+    });
   }
 
   void _ensureMealsForSelectedDay() {
-    final profile = widget.profile;
+    final profile = _profile;
     if (profile == null) return;
     context.read<WeeklyMealPlanProvider>().ensureMealsForDay(profile, _planDays[_selectedDayIndex]);
   }
@@ -83,19 +112,22 @@ class _WorkoutPlanScreenState extends State<WorkoutPlanScreen> {
   /// Loads the exercise videos for the user's onboarding goal from Firebase
   /// Storage (the same workout the dashboard shows).
   Future<void> _loadVideos() async {
+    _videosRequested = true;
+    final goal = _profile?.workoutGoal;
     setState(() {
       _loading = true;
       _error = null;
     });
     try {
-      final videos = await GoalVideoRemoteDataSource.fetch(widget.profile?.primaryGoal);
-      if (!mounted) return;
+      final videos = await GoalVideoRemoteDataSource.fetch(goal);
+      // Ignore a stale load if the goal changed while it was in flight.
+      if (!mounted || goal != _profile?.workoutGoal) return;
       setState(() {
         _videos = videos;
         _loading = false;
       });
     } catch (e) {
-      if (!mounted) return;
+      if (!mounted || goal != _profile?.workoutGoal) return;
       setState(() {
         _error = e.toString();
         _loading = false;
@@ -111,7 +143,7 @@ class _WorkoutPlanScreenState extends State<WorkoutPlanScreen> {
         builder: (_) => ActiveWorkoutScreen(
           videos: _videos,
           startIndex: index,
-          title: context.tr(GoalVideoRemoteDataSource.labelKeyFor(widget.profile?.primaryGoal)),
+          title: context.tr(GoalVideoRemoteDataSource.labelKeyFor(_profile?.workoutGoal)),
         ),
       ),
     );
@@ -163,6 +195,10 @@ class _WorkoutPlanScreenState extends State<WorkoutPlanScreen> {
 
                   // --- Workout Plan Horizontal Cards Section ---
                   _buildWorkoutPlanSection(),
+                  const SizedBox(height: 16),
+
+                  // --- Native ad between plan content sections ---
+                  const NooraniNativeAd(),
                   const SizedBox(height: 12),
 
                   // --- Built-in Rest Days Banner ---
@@ -181,6 +217,12 @@ class _WorkoutPlanScreenState extends State<WorkoutPlanScreen> {
               right: 20,
               bottom: 16,
               child: _buildBottomNavigationBar(),
+            ),
+            const Positioned(
+              left: 20,
+              right: 20,
+              bottom: 84,
+              child: BannerAdSlot(),
             ),
           ],
         ),
@@ -228,7 +270,7 @@ class _WorkoutPlanScreenState extends State<WorkoutPlanScreen> {
   }
 
   String _fitnessSystemPrompt() {
-    final profile = widget.profile;
+    final profile = _profile;
     final profileContext = profile == null
         ? 'The user has not completed their profile yet.'
         : 'Age ${profile.age}, fitness level ${profile.fitnessLevel ?? 'unspecified'}, '
@@ -242,7 +284,7 @@ class _WorkoutPlanScreenState extends State<WorkoutPlanScreen> {
   }
 
   String _nutritionSystemPrompt() {
-    final profile = widget.profile;
+    final profile = _profile;
     final profileContext = profile == null
         ? 'The user has not completed their profile yet.'
         : 'Country ${profile.country}, eating preference ${profile.eatingPreference.name}, '
@@ -445,13 +487,6 @@ class _WorkoutPlanScreenState extends State<WorkoutPlanScreen> {
             height: 1.2,
           ),
         ),
-        GestureDetector(
-          onTap: () {},
-          child: Text(
-            context.tr('exercises_view_all'),
-            style: const TextStyle(fontSize: 11, color: _PlanColors.textSecondary),
-          ),
-        ),
       ],
     );
   }
@@ -552,7 +587,7 @@ class _WorkoutPlanScreenState extends State<WorkoutPlanScreen> {
               _buildNutrientItem(
                 icon: Icons.local_fire_department_outlined,
                 iconColor: const Color(0xFF6B8E23),
-                bgColor: const Color(0xFFEBF5E8),
+                bgColor: const Color(0xFFEBF5DB),
                 label: context.tr('exercises_calories_label'),
                 value: hasData ? "$calories Kcal" : "—",
               ),
@@ -633,7 +668,7 @@ class _WorkoutPlanScreenState extends State<WorkoutPlanScreen> {
       'date': _formatDate(selectedDay),
     });
 
-    if (widget.profile == null) {
+    if (_profile == null) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -707,7 +742,7 @@ class _WorkoutPlanScreenState extends State<WorkoutPlanScreen> {
   }
 
   void _openShoppingList() {
-    final profile = widget.profile;
+    final profile = _profile;
     if (profile == null) return;
     Navigator.of(context).push(
       MaterialPageRoute(
@@ -837,6 +872,11 @@ class _WorkoutPlanScreenState extends State<WorkoutPlanScreen> {
     }
 
     final subtitle = '${ActiveWorkoutScreen.setsPerExercise} ${context.tr('common_sets')}';
+    // Day shown on each workout card's pill follows the selected day above.
+    final selectedDay = _planDays[_selectedDayIndex];
+    // Highlight only the exercises actually completed today (all sets done in
+    // the workout player), not "the first N" by total sets played.
+    final progress = context.watch<WorkoutProgressProvider>();
 
     return SizedBox(
       height: 160,
@@ -846,7 +886,7 @@ class _WorkoutPlanScreenState extends State<WorkoutPlanScreen> {
         itemCount: _videos.length,
         itemBuilder: (context, index) {
           final workout = _videos[index];
-          final isActive = index < 2;
+          final isActive = progress.isExerciseCompleted(workout.storagePath);
 
           return GestureDetector(
             onTap: () => _startWorkout(index),
@@ -873,7 +913,7 @@ class _WorkoutPlanScreenState extends State<WorkoutPlanScreen> {
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: Text(
-                      context.tr('weekday_mon').toUpperCase(),
+                      _weekdayAbbrev(selectedDay.weekday),
                       style: TextStyle(
                         fontSize: 7,
                         fontWeight: FontWeight.bold,
@@ -910,39 +950,191 @@ class _WorkoutPlanScreenState extends State<WorkoutPlanScreen> {
     );
   }
 
-  // Built-in Rest Days Banner
+  // Built-in Rest Days Banner — tap to see the weekly rest/workout breakdown.
   Widget _buildRestDaysCard() {
+    return GestureDetector(
+      onTap: _showRestDaysSheet,
+      child: Container(
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: _PlanColors.cardWhite,
+          borderRadius: BorderRadius.circular(18),
+        ),
+        child: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: _PlanColors.background,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: const Icon(Icons.self_improvement, color: _PlanColors.primaryDark, size: 20),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    context.tr('exercises_rest_days_title'),
+                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: _PlanColors.textPrimary),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    context.tr('exercises_rest_days_subtitle'),
+                    style: const TextStyle(fontSize: 9, color: _PlanColors.textSecondary),
+                  ),
+                ],
+              ),
+            ),
+            const Icon(Icons.chevron_right_rounded, size: 20, color: _PlanColors.textSecondary),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// Weekdays the plan keeps as rest days, from the user's profile
+  /// (1 = Monday … 7 = Sunday); falls back to Wednesday & Sunday.
+  Set<int> get _restWeekdays {
+    final days = _profile?.restDays;
+    return (days == null || days.isEmpty)
+        ? const {DateTime.wednesday, DateTime.sunday}
+        : days.toSet();
+  }
+
+  static const _weekdayFullKeys = [
+    'exercises_weekday_monday', 'exercises_weekday_tuesday', 'exercises_weekday_wednesday',
+    'exercises_weekday_thursday', 'exercises_weekday_friday', 'exercises_weekday_saturday', 'exercises_weekday_sunday',
+  ];
+
+  void _showRestDaysSheet() {
+    final todayWeekday = DateTime.now().weekday;
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: _PlanColors.background,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+      builder: (sheetContext) {
+        return SafeArea(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Center(
+                  child: Container(
+                    width: 40,
+                    height: 4,
+                    decoration: BoxDecoration(color: Colors.black12, borderRadius: BorderRadius.circular(2)),
+                  ),
+                ),
+                const SizedBox(height: 18),
+                Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(color: _PlanColors.activeBgGreen, borderRadius: BorderRadius.circular(12)),
+                      child: const Icon(Icons.self_improvement, color: _PlanColors.primaryDark, size: 22),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        context.tr('exercises_rest_sheet_title'),
+                        style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: _PlanColors.textPrimary),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  context.tr('exercises_rest_sheet_body'),
+                  style: const TextStyle(fontSize: 12, height: 1.4, color: _PlanColors.textSecondary),
+                ),
+                const SizedBox(height: 16),
+                for (int i = 0; i < 7; i++) ...[
+                  _restDayRow(weekday: i + 1, isToday: i + 1 == todayWeekday),
+                  if (i < 6) const SizedBox(height: 8),
+                ],
+                const SizedBox(height: 20),
+                SizedBox(
+                  width: double.infinity,
+                  height: 48,
+                  child: ElevatedButton(
+                    onPressed: () => Navigator.of(sheetContext).pop(),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: _PlanColors.primaryDark,
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+                    ),
+                    child: Text(
+                      context.tr('exercises_rest_sheet_got_it'),
+                      style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _restDayRow({required int weekday, required bool isToday}) {
+    final isRest = _restWeekdays.contains(weekday);
     return Container(
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
         color: _PlanColors.cardWhite,
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(14),
+        border: isToday ? Border.all(color: _PlanColors.activeGreen, width: 1.5) : null,
       ),
       child: Row(
         children: [
-          Container(
-            padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(
-              color: _PlanColors.background,
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: const Icon(Icons.self_improvement, color: _PlanColors.primaryDark, size: 20),
+          Icon(
+            isRest ? Icons.self_improvement : Icons.fitness_center,
+            size: 18,
+            color: isRest ? _PlanColors.textSecondary : _PlanColors.primaryDark,
           ),
           const SizedBox(width: 12),
           Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+            child: Row(
               children: [
-                Text(
-                  context.tr('exercises_rest_days_title'),
-                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: _PlanColors.textPrimary),
+                Flexible(
+                  child: Text(
+                    context.tr(_weekdayFullKeys[weekday - 1]),
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: _PlanColors.textPrimary),
+                  ),
                 ),
-                const SizedBox(height: 2),
-                Text(
-                  context.tr('exercises_rest_days_subtitle'),
-                  style: const TextStyle(fontSize: 9, color: _PlanColors.textSecondary),
-                ),
+                if (isToday) ...[
+                  const SizedBox(width: 6),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                    decoration: BoxDecoration(color: _PlanColors.activeGreen, borderRadius: BorderRadius.circular(6)),
+                    child: Text(
+                      context.tr('exercises_today_label'),
+                      style: const TextStyle(fontSize: 8, fontWeight: FontWeight.bold, color: Colors.white),
+                    ),
+                  ),
+                ],
               ],
+            ),
+          ),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+            decoration: BoxDecoration(
+              color: isRest ? _PlanColors.cardLightBg : _PlanColors.activeBgGreen,
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Text(
+              context.tr(isRest ? 'exercises_rest_day_label' : 'exercises_workout_day_label'),
+              style: TextStyle(
+                fontSize: 10,
+                fontWeight: FontWeight.bold,
+                color: isRest ? _PlanColors.textSecondary : _PlanColors.primaryDark,
+              ),
             ),
           ),
         ],
@@ -1123,7 +1315,7 @@ class _WorkoutPlanScreenState extends State<WorkoutPlanScreen> {
 
   // Floating Bottom Navigation Bar Widget
   Widget _buildBottomNavigationBar() {
-    return AppBottomNavBar(currentTab: AppTab.plan, profile: widget.profile);
+    return AppBottomNavBar(currentTab: AppTab.plan, profile: _profile);
   }
 }
 

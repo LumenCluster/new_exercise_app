@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'core/database/firestore_service.dart';
 import 'features/dashboard/presentation/dashboard_screen.dart';
 import 'features/meal_plan/presentation/providers/meal_plan_provider.dart';
 import 'features/profile/presentation/pages/profile_input_screen.dart';
+import 'features/profile/presentation/providers/profile_provider.dart';
+import 'ads/app_open_ad_manager.dart';
 
 /// Decides whether to show onboarding or the dashboard on app start,
 /// based on whether a profile has already been saved from a previous session.
@@ -27,11 +28,15 @@ class _AppLauncherState extends State<AppLauncher> {
 
   Future<void> _checkExistingProfile() async {
     try {
-      final profile = await FirestoreService().getProfile();
+      final profile = await context.read<ProfileProvider>().load();
       if (!mounted) return;
 
       if (profile != null) {
         context.read<MealPlanProvider>().submitProfileAndGenerate(profile);
+        AppOpenAdManager.instance.setOnboarding(false);
+        AppOpenAdManager.instance.loadAndShow();
+      } else {
+        AppOpenAdManager.instance.setOnboarding(true);
       }
 
       setState(() {
@@ -51,13 +56,13 @@ class _AppLauncherState extends State<AppLauncher> {
   Widget build(BuildContext context) {
     if (_checking) {
       return const Scaffold(
-        backgroundColor: Color(0xFFF9F8F3),
+        backgroundColor: Color(0xFFF7F3E7),
         body: Center(child: CircularProgressIndicator()),
       );
     }
     if (_error != null) {
       return Scaffold(
-        backgroundColor: const Color(0xFFF9F8F3),
+        backgroundColor: const Color(0xFFF7F3E7),
         body: Center(
           child: Padding(
             padding: const EdgeInsets.all(24),

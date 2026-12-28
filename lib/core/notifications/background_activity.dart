@@ -61,7 +61,7 @@ class BackgroundActivity {
             child: Text(context.tr('reminders_background_later')),
           ),
           FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: const Color(0xFF13221E)),
+            style: FilledButton.styleFrom(backgroundColor: const Color(0xFF15271B)),
             onPressed: () => Navigator.pop(context, true),
             child: Text(context.tr('reminders_background_allow')),
           ),

@@ -3,6 +3,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:provider/provider.dart';
 import 'package:http/http.dart' as http;
 import 'package:firebase_core/firebase_core.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'features/meal_plan/data/datasources/meal_remote_data_source.dart';
 import 'features/meal_plan/data/repositories/meal_repository_impl.dart';
 import 'features/meal_plan/domain/repositories/meal_repository.dart';
@@ -15,6 +16,7 @@ import 'features/exercises/domain/repositories/exercise_repository.dart';
 import 'features/coach/data/datasources/coach_remote_data_source.dart';
 import 'features/coach/data/repositories/coach_repository_impl.dart';
 import 'features/coach/domain/repositories/coach_repository.dart';
+import 'features/profile/presentation/providers/profile_provider.dart';
 import 'features/tracking/presentation/providers/meal_log_provider.dart';
 import 'features/tracking/presentation/providers/water_intake_provider.dart';
 import 'features/tracking/presentation/providers/weight_log_provider.dart';
@@ -23,12 +25,18 @@ import 'core/constants/app_colors.dart';
 import 'core/localization/app_localizations.dart';
 import 'core/localization/locale_provider.dart';
 import 'core/notifications/notification_service.dart';
+import 'ads/ad_free_session.dart';
+import 'ads/app_open_ad_manager.dart';
+import 'ads/ads_bootstrap.dart';
 import 'app_launcher.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp();
   await NotificationService().init();
+  await AdFreeSession.instance.load();
+  await AdsBootstrap.ensureInitialized();
+  AppOpenAdManager.instance.start();
 
   final client = http.Client();
 
@@ -51,6 +59,9 @@ void main() async {
         Provider<MealRepository>.value(value: mealRepository),
         Provider<ExerciseRepository>.value(value: exerciseRepository),
         Provider<CoachRepository>.value(value: coachRepository),
+        ChangeNotifierProvider(
+          create: (_) => ProfileProvider(),
+        ),
         ChangeNotifierProvider(
           create: (_) => MealPlanProvider(repository: mealRepository),
         ),
@@ -104,6 +115,8 @@ class MealPlannerApp extends StatelessWidget {
         ),
         scaffoldBackgroundColor: AppColors.background,
         useMaterial3: true,
+        textTheme: GoogleFonts.manropeTextTheme(),
+        primaryTextTheme: GoogleFonts.manropeTextTheme(),
         elevatedButtonTheme: ElevatedButtonThemeData(
           style: ElevatedButton.styleFrom(
             backgroundColor: AppColors.primary,

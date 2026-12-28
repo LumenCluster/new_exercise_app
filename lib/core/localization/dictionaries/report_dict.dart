@@ -20,6 +20,9 @@ const Map<String, Map<String, String>> reportDict = {
   'report_stat_current_empty': {'en': '— Current', 'es': '— Actual', 'fr': '— Actuel', 'de': '— Aktuell', 'hi': '— वर्तमान'},
   'report_stat_goal': {'en': '{value} kg Goal', 'es': '{value} kg Objetivo', 'fr': '{value} kg Objectif', 'de': '{value} kg Ziel', 'hi': '{value} किग्रा लक्ष्य'},
   'report_stat_goal_empty': {'en': 'No goal set', 'es': 'Sin objetivo definido', 'fr': 'Aucun objectif défini', 'de': 'Kein Ziel festgelegt', 'hi': 'कोई लक्ष्य निर्धारित नहीं'},
+  'report_set_goal_cta': {'en': 'Set goal', 'es': 'Definir objetivo', 'fr': 'Définir un objectif', 'de': 'Ziel festlegen', 'hi': 'लक्ष्य सेट करें'},
+  'report_set_goal_title': {'en': 'Set your goal weight', 'es': 'Define tu peso objetivo', 'fr': 'Définissez votre poids cible', 'de': 'Lege dein Zielgewicht fest', 'hi': 'अपना लक्ष्य वजन सेट करें'},
+  'report_set_goal_body': {'en': 'Enter the weight you want to reach. We’ll track your progress toward it.', 'es': 'Introduce el peso que quieres alcanzar. Seguiremos tu progreso hacia él.', 'fr': 'Entrez le poids que vous souhaitez atteindre. Nous suivrons votre progression.', 'de': 'Gib das Gewicht ein, das du erreichen möchtest. Wir verfolgen deinen Fortschritt.', 'hi': 'वह वजन दर्ज करें जिसे आप पाना चाहते हैं। हम उसकी दिशा में आपकी प्रगति ट्रैक करेंगे।'},
 
   'report_tab_weight': {'en': 'Weight', 'es': 'Peso', 'fr': 'Poids', 'de': 'Gewicht', 'hi': 'वजन'},
   'report_tab_nutrition': {'en': 'Nutrition', 'es': 'Nutrición', 'fr': 'Nutrition', 'de': 'Ernährung', 'hi': 'पोषण'},
@@ -62,7 +65,7 @@ const Map<String, Map<String, String>> reportDict = {
   'report_achievement_streak_starter_title': {'en': 'Streak Starter', 'es': 'Inicio de Racha', 'fr': 'Début de Série', 'de': 'Serienstart', 'hi': 'स्ट्रीक की शुरुआत'},
   'report_achievement_streak_starter_desc': {'en': '3 workouts in a week', 'es': '3 entrenos en una semana', 'fr': '3 entraînements en une semaine', 'de': '3 Workouts in einer Woche', 'hi': 'एक सप्ताह में 3 वर्कआउट'},
   'report_achievement_pace_crusher_title': {'en': 'Pace Crusher', 'es': 'Rompe Ritmos', 'fr': 'Briseur de Rythme', 'de': 'Tempo-Brecher', 'hi': 'पेस क्रशर'},
-  'report_achievement_pace_crusher_desc': {'en': 'Gained progress target', 'es': 'Alcanzaste tu objetivo de progreso', 'fr': "Objectif de progression atteint", 'de': 'Fortschrittsziel erreicht', 'hi': 'प्रगति लक्ष्य हासिल किया'},
+  'report_achievement_pace_crusher_desc': {'en': '5 workouts in a week', 'es': '5 entrenos en una semana', 'fr': '5 entraînements en une semaine', 'de': '5 Workouts in einer Woche', 'hi': 'एक सप्ताह में 5 वर्कआउट'},
   'report_achievement_consistency_king_title': {'en': 'Consistency King', 'es': 'Rey de la Constancia', 'fr': 'Roi de la Régularité', 'de': 'König der Beständigkeit', 'hi': 'निरंतरता का राजा'},
   'report_achievement_consistency_king_desc': {'en': '10 workouts in a row', 'es': '10 entrenos seguidos', 'fr': '10 entraînements consécutifs', 'de': '10 Workouts in Folge', 'hi': 'लगातार 10 वर्कआउट'},
   'report_achievement_calorie_club_title': {'en': 'Calorie Club', 'es': 'Club de Calorías', 'fr': 'Club des Calories', 'de': 'Kalorien-Club', 'hi': 'कैलोरी क्लब'},
@@ -75,6 +78,8 @@ const Map<String, Map<String, String>> reportDict = {
   'report_progress_photos_title': {'en': 'Progress Photos', 'es': 'Fotos de Progreso', 'fr': 'Photos de Progression', 'de': 'Fortschrittsfotos', 'hi': 'प्रगति तस्वीरें'},
   'report_progress_photos_desc': {'en': 'Track your body changes visual transformations\nSide-by-Side Comparison Photos', 'es': 'Sigue tus cambios corporales con transformaciones visuales\nFotos de comparación lado a lado', 'fr': "Suivez vos changements corporels avec des transformations visuelles\nPhotos de comparaison côte à côte", 'de': 'Verfolge deine körperlichen Veränderungen visuell\nVergleichsfotos nebeneinander', 'hi': 'अपने शरीर में बदलाव को दृश्य रूप से ट्रैक करें\nसाइड-बाय-साइड तुलना तस्वीरें'},
   'report_add_first_photos': {'en': 'Add First Photos', 'es': 'Añadir Primeras Fotos', 'fr': 'Ajouter les Premières Photos', 'de': 'Erste Fotos Hinzufügen', 'hi': 'पहली तस्वीरें जोड़ें'},
+  'report_lifetime_stats_title': {'en': 'Lifetime Stats', 'es': 'Estadísticas Totales', 'fr': 'Statistiques Globales', 'de': 'Gesamtstatistik', 'hi': 'कुल आँकड़े'},
+  'report_stat_active_days': {'en': 'Active days', 'es': 'Días activos', 'fr': 'Jours actifs', 'de': 'Aktive Tage', 'hi': 'सक्रिय दिन'},
   'report_motivational_banner': {'en': "You're making great progress!\n3 workouts completed. Keep making continuous growth towards week 2 goal completions!", 'es': '¡Estás progresando muy bien!\n3 entrenos completados. ¡Sigue avanzando hacia las metas de la semana 2!', 'fr': "Vous progressez très bien !\n3 entraînements terminés. Continuez à progresser vers les objectifs de la semaine 2 !", 'de': 'Du machst großartige Fortschritte!\n3 Workouts abgeschlossen. Bleib dran für die Ziele von Woche 2!', 'hi': 'आप शानदार प्रगति कर रहे हैं!\n3 वर्कआउट पूरे हुए। सप्ताह 2 के लक्ष्यों की ओर लगातार आगे बढ़ते रहें!'},
 
   'report_month_jan': {'en': 'Jan', 'es': 'Ene', 'fr': 'Jan', 'de': 'Jan', 'hi': 'जन'},

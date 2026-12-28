@@ -6,13 +6,14 @@ import '../../features/exercises/presentation/pages/exercise_library_screen.dart
 import '../../features/exercises/presentation/pages/workout_plan_screen.dart';
 import '../../features/report/presentation/pages/report_screen.dart';
 import '../../features/profile/presentation/profile_settings_screen.dart';
+import '../../features/profile/presentation/providers/profile_provider.dart';
 import '../../features/dashboard/presentation/dashboard_screen.dart';
 import '../localization/app_localizations.dart';
 
 class _NavColors {
-  static const primaryDark = Color(0xFF1B2A26);
+  static const primaryDark = Color(0xFF15271B);
   static const cardWhite = Colors.white;
-  static const textSecondary = Color(0xFF757575);
+  static const textSecondary = Color(0xFF64748B);
 }
 
 enum AppTab { home, discover, plan, report, profile }
@@ -27,6 +28,8 @@ class AppBottomNavBar extends StatelessWidget {
 
   void _navigate(BuildContext context, AppTab tab) {
     if (tab == currentTab) return;
+    // Always hand the next screen the latest profile, not a stale copy.
+    final profile = context.read<ProfileProvider>().profile ?? this.profile;
 
     final Widget screen;
     switch (tab) {

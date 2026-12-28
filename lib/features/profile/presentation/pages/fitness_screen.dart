@@ -44,7 +44,7 @@ class FitnessScreen extends StatelessWidget {
     final fitnessGoal = _mapGoal(profile.goal);
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF9F8F3),
+      backgroundColor: const Color(0xFFF7F3E7),
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(24.0),

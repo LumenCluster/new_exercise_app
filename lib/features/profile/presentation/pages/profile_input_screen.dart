@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import 'package:untitled/core/constants/app_colors.dart';
 import 'package:untitled/features/meal_plan/presentation/providers/meal_plan_provider.dart';
 import 'package:untitled/features/profile/domain/entities/user_profile.dart';
+import 'package:untitled/features/profile/presentation/providers/profile_provider.dart';
 import '../../../../core/database/firestore_service.dart';
 import '../../../dashboard/presentation/dashboard_screen.dart';
 import '../widgets/onboarding_steps.dart';
@@ -121,6 +122,7 @@ class _ProfileInputScreenState extends State<ProfileInputScreen> {
 
       if (mounted) {
         debugPrint("Triggering meal plan generation...");
+        context.read<ProfileProvider>().set(profile);
         context.read<MealPlanProvider>().submitProfileAndGenerate(profile);
 
         debugPrint("Navigating to Dashboard...");
@@ -142,7 +144,7 @@ class _ProfileInputScreenState extends State<ProfileInputScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF9F8F3),
+      backgroundColor: const Color(0xFFF7F3E7),
       body: SafeArea(
         child: Column(
           children: [

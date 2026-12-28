@@ -5,6 +5,14 @@ const Map<String, Map<String, String>> profileDict = {
 
   'settings_guest_name': {'en': 'Guest', 'es': 'Invitado', 'fr': 'Invité', 'de': 'Gast', 'hi': 'अतिथि'},
   'settings_goal_label': {'en': 'Goal: {goal}', 'es': 'Objetivo: {goal}', 'fr': 'Objectif : {goal}', 'de': 'Ziel: {goal}', 'hi': 'लक्ष्य: {goal}'},
+  'settings_edit_profile_title': {'en': 'Edit Profile', 'es': 'Editar Perfil', 'fr': 'Modifier le Profil', 'de': 'Profil Bearbeiten', 'hi': 'प्रोफ़ाइल संपादित करें'},
+  'settings_edit_name': {'en': 'Name', 'es': 'Nombre', 'fr': 'Nom', 'de': 'Name', 'hi': 'नाम'},
+  'settings_edit_invalid': {'en': 'Please enter valid values.', 'es': 'Introduce valores válidos.', 'fr': 'Veuillez saisir des valeurs valides.', 'de': 'Bitte gültige Werte eingeben.', 'hi': 'कृपया मान्य मान दर्ज करें।'},
+  'settings_goal_lose': {'en': 'Lose', 'es': 'Perder', 'fr': 'Perdre', 'de': 'Abnehmen', 'hi': 'घटाएं'},
+  'settings_goal_gain': {'en': 'Gain', 'es': 'Ganar', 'fr': 'Prendre', 'de': 'Zunehmen', 'hi': 'बढ़ाएं'},
+  'settings_goal_maintain': {'en': 'Maintain', 'es': 'Mantener', 'fr': 'Maintenir', 'de': 'Halten', 'hi': 'बनाए रखें'},
+  'settings_profile_saved_toast': {'en': 'Profile updated', 'es': 'Perfil actualizado', 'fr': 'Profil mis à jour', 'de': 'Profil aktualisiert', 'hi': 'प्रोफ़ाइल अपडेट हुई'},
+  'settings_profile_save_error': {'en': "Couldn't save the profile.", 'es': 'No se pudo guardar el perfil.', 'fr': "Impossible d'enregistrer le profil.", 'de': 'Profil konnte nicht gespeichert werden.', 'hi': 'प्रोफ़ाइल सहेजी नहीं जा सकी।'},
   'settings_complete_profile': {'en': 'Complete your profile to get started', 'es': 'Completa tu perfil para empezar', 'fr': 'Complétez votre profil pour commencer', 'de': 'Vervollständige dein Profil, um loszulegen', 'hi': 'शुरू करने के लिए अपनी प्रोफ़ाइल पूरी करें'},
   'settings_premium_badge': {'en': 'Premium', 'es': 'Premium', 'fr': 'Premium', 'de': 'Premium', 'hi': 'प्रीमियम'},
 
@@ -14,6 +22,13 @@ const Map<String, Map<String, String>> profileDict = {
   'settings_section_support': {'en': 'Support', 'es': 'Soporte', 'fr': 'Assistance', 'de': 'Support', 'hi': 'सहायता'},
 
   'settings_reminders_title': {'en': 'Reminders', 'es': 'Recordatorios', 'fr': 'Rappels', 'de': 'Erinnerungen', 'hi': 'रिमाइंडर'},
+
+  'settings_rest_days_title': {'en': 'Rest Days', 'es': 'Días de Descanso', 'fr': 'Jours de Repos', 'de': 'Ruhetage', 'hi': 'विश्राम दिन'},
+  'settings_rest_days_subtitle': {'en': 'Choose which days you rest', 'es': 'Elige qué días descansas', 'fr': 'Choisissez vos jours de repos', 'de': 'Wähle deine Ruhetage', 'hi': 'चुनें किन दिनों आप आराम करते हैं'},
+  'settings_rest_days_dialog_title': {'en': 'Select Rest Days', 'es': 'Selecciona Días de Descanso', 'fr': 'Sélectionner les Jours de Repos', 'de': 'Ruhetage Auswählen', 'hi': 'विश्राम दिन चुनें'},
+  'settings_rest_days_hint': {'en': 'Tap the days you want to keep as rest days.', 'es': 'Toca los días que quieres como descanso.', 'fr': 'Touchez les jours que vous souhaitez comme repos.', 'de': 'Tippe auf die Tage, die Ruhetage sein sollen.', 'hi': 'जिन दिनों आराम करना है उन्हें टैप करें।'},
+  'settings_rest_days_none': {'en': 'None', 'es': 'Ninguno', 'fr': 'Aucun', 'de': 'Keine', 'hi': 'कोई नहीं'},
+  'settings_rest_days_saved_toast': {'en': 'Rest days updated', 'es': 'Días de descanso actualizados', 'fr': 'Jours de repos mis à jour', 'de': 'Ruhetage aktualisiert', 'hi': 'विश्राम दिन अपडेट हुए'},
 
   // Reminders screen
   'reminders_day_mon': {'en': 'M', 'es': 'L', 'fr': 'L', 'de': 'M', 'hi': 'सो'},

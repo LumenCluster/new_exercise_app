@@ -11,7 +11,7 @@ class IntroStep extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF9F8F3),
+      backgroundColor: const Color(0xFFF7F3E7),
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 16.0),
@@ -65,7 +65,7 @@ class AboutYouIntroStep extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF9F8F3),
+      backgroundColor: const Color(0xFFF7F3E7),
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 16.0),
@@ -140,7 +140,7 @@ class _NameGenderStepState extends State<NameGenderStep> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF9F8F3),
+      backgroundColor: const Color(0xFFF7F3E7),
       body: SafeArea(
         child: CustomScrollView(
           keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
@@ -297,7 +297,7 @@ class _AgeStepState extends State<AgeStep> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF9F8F3),
+      backgroundColor: const Color(0xFFF7F3E7),
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 16.0),
@@ -496,7 +496,7 @@ class _HeightStepState extends State<HeightStep> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF9F8F3),
+      backgroundColor: const Color(0xFFF7F3E7),
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 16.0),
@@ -924,7 +924,7 @@ class _WeightStepState extends State<WeightStep> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF9F8F3),
+      backgroundColor: const Color(0xFFF7F3E7),
       body: SafeArea(
         child: CustomScrollView(
           slivers: [
@@ -1512,7 +1512,7 @@ class _BodyShapeStepState extends State<BodyShapeStep> {
     final currentShape = _shapes[_selectedIndex];
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF9F8F3),
+      backgroundColor: const Color(0xFFF7F3E7),
       body: SafeArea(
         child: SingleChildScrollView(
           physics: const BouncingScrollPhysics(),
@@ -1560,12 +1560,12 @@ class _BodyShapeStepState extends State<BodyShapeStep> {
                           padding: const EdgeInsets.all(12),
                           decoration: BoxDecoration(
                             color: isSelected
-                                ? const Color(0xFFEBF5E8)
+                                ? const Color(0xFFEBF5DB)
                                 : Colors.white,
                             borderRadius: BorderRadius.circular(20),
                             border: Border.all(
                               color: isSelected
-                                  ? const Color(0xFF8CC63F)
+                                  ? const Color(0xFF95C637)
                                   : Colors.transparent,
                               width: 2,
                             ),
@@ -1587,7 +1587,7 @@ class _BodyShapeStepState extends State<BodyShapeStep> {
                                   child: Container(
                                     padding: const EdgeInsets.all(4),
                                     decoration: const BoxDecoration(
-                                      color: Color(0xFF8CC63F),
+                                      color: Color(0xFF95C637),
                                       shape: BoxShape.circle,
                                     ),
                                     child: const Icon(
@@ -1741,7 +1741,7 @@ class _BodyShapeStepState extends State<BodyShapeStep> {
                         Container(
                           padding: const EdgeInsets.all(12),
                           decoration: const BoxDecoration(
-                            color: Color(0xFF1B2A26),
+                            color: Color(0xFF15271B),
                             shape: BoxShape.circle,
                           ),
                           child: const Icon(
@@ -1844,7 +1844,7 @@ class _ActivityLevelStepState extends State<ActivityLevelStep> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF9F8F3),
+      backgroundColor: const Color(0xFFF7F3E7),
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 16.0),
@@ -1921,10 +1921,10 @@ class _ActivityLevelStepState extends State<ActivityLevelStep> {
           duration: const Duration(milliseconds: 200),
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
           decoration: BoxDecoration(
-            color: isSelected ? const Color(0xFFEBF5E8) : Colors.white,
+            color: isSelected ? const Color(0xFFEBF5DB) : Colors.white,
             borderRadius: BorderRadius.circular(20),
             border: Border.all(
-              color: isSelected ? const Color(0xFF8CC63F) : Colors.transparent,
+              color: isSelected ? const Color(0xFF95C637) : Colors.transparent,
               width: 1.5,
             ),
             boxShadow: [
@@ -1941,7 +1941,7 @@ class _ActivityLevelStepState extends State<ActivityLevelStep> {
                 icon,
                 size: 28,
                 color: isSelected
-                    ? const Color(0xFF8CC63F)
+                    ? const Color(0xFF95C637)
                     : AppColors.textSecondary.withValues(alpha: 0.6),
               ),
               const SizedBox(width: 16),
@@ -1974,7 +1974,7 @@ class _ActivityLevelStepState extends State<ActivityLevelStep> {
                 Container(
                   padding: const EdgeInsets.all(4),
                   decoration: const BoxDecoration(
-                    color: Color(0xFF8CC63F),
+                    color: Color(0xFF95C637),
                     shape: BoxShape.circle,
                   ),
                   child: const Icon(
@@ -2044,7 +2044,7 @@ class _FrequencyStepState extends State<FrequencyStep> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF9F8F3),
+      backgroundColor: const Color(0xFFF7F3E7),
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 16.0),
@@ -2150,7 +2150,7 @@ class _FrequencyStepState extends State<FrequencyStep> {
                     Container(
                       padding: const EdgeInsets.all(12),
                       decoration: const BoxDecoration(
-                        color: Color(0xFF8CC63F),
+                        color: Color(0xFF95C637),
                         shape: BoxShape.circle,
                       ),
                       child: const Icon(
@@ -2225,7 +2225,7 @@ class _FrequencyStepState extends State<FrequencyStep> {
             height: 36,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: isSelected ? const Color(0xFF8CC63F) : Colors.white,
+              color: isSelected ? const Color(0xFF95C637) : Colors.white,
               border: isSelected
                   ? null
                   : Border.all(
@@ -2262,7 +2262,7 @@ class _FitnessLevelStepState extends State<FitnessLevelStep> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF9F8F3),
+      backgroundColor: const Color(0xFFF7F3E7),
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 16.0),
@@ -2341,10 +2341,10 @@ class _FitnessLevelStepState extends State<FitnessLevelStep> {
           duration: const Duration(milliseconds: 200),
           height: 96,
           decoration: BoxDecoration(
-            color: isSelected ? const Color(0xFFEBF5E8) : Colors.white,
+            color: isSelected ? const Color(0xFFEBF5DB) : Colors.white,
             borderRadius: BorderRadius.circular(20),
             border: Border.all(
-              color: isSelected ? const Color(0xFF8CC63F) : Colors.transparent,
+              color: isSelected ? const Color(0xFF95C637) : Colors.transparent,
               width: 1.5,
             ),
             boxShadow: [
@@ -2415,7 +2415,7 @@ class _FitnessLevelStepState extends State<FitnessLevelStep> {
                     ? Container(
                   padding: const EdgeInsets.all(4),
                   decoration: const BoxDecoration(
-                    color: Color(0xFF8CC63F),
+                    color: Color(0xFF95C637),
                     shape: BoxShape.circle,
                   ),
                   child: const Icon(
@@ -2531,7 +2531,7 @@ class _ConsiderationsStepState extends State<ConsiderationsStep> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF9F8F3),
+      backgroundColor: const Color(0xFFF7F3E7),
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 16.0),
@@ -2561,10 +2561,10 @@ class _ConsiderationsStepState extends State<ConsiderationsStep> {
                       child: AnimatedContainer(
                         duration: const Duration(milliseconds: 200),
                         decoration: BoxDecoration(
-                          color: isSelected ? const Color(0xFFEBF5E8) : Colors.white,
+                          color: isSelected ? const Color(0xFFEBF5DB) : Colors.white,
                           borderRadius: BorderRadius.circular(20),
                           border: Border.all(
-                            color: isSelected ? const Color(0xFF8CC63F) : Colors.transparent,
+                            color: isSelected ? const Color(0xFF95C637) : Colors.transparent,
                             width: 1.5,
                           ),
                           boxShadow: [
@@ -2635,7 +2635,7 @@ class _ConsiderationsStepState extends State<ConsiderationsStep> {
                                       Container(
                                         padding: const EdgeInsets.all(3),
                                         decoration: const BoxDecoration(
-                                          color: Color(0xFF8CC63F),
+                                          color: Color(0xFF95C637),
                                           shape: BoxShape.circle,
                                         ),
                                         child: const Icon(

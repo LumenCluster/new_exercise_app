@@ -1,21 +1,24 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
+import 'package:untitled/core/constants/app_colors.dart';
 import 'package:untitled/core/localization/app_localizations.dart';
 import 'package:untitled/features/meal_plan/presentation/providers/meal_plan_provider.dart';
 import 'package:untitled/features/meal_plan/presentation/providers/weekly_meal_plan_provider.dart';
 import 'package:untitled/features/profile/domain/entities/user_profile.dart';
 
+// Values from the Figma "shopping-list" frame (375:2456).
 class _ShopColors {
-  static const background = Color(0xFFF9F8F3);
-  static const primaryDark = Color(0xFF1B2A26);
-  static const activeGreen = Color(0xFF8CC63F);
-  static const activeBgGreen = Color(0xFFEBF5E8);
-  static const accentGreen = Color(0xFF3E7D2B);
+  static const background = AppColors.background; // #F7F3E7
+  static const primaryDark = AppColors.primary; // #15271B
+  static const activeGreen = AppColors.accentGreen; // #95C637
+  static const activeBgGreen = AppColors.selection; // #EBF5DB
+  static const accentGreen = AppColors.primary; // icons / pill text use #15271B
   static const cardWhite = Colors.white;
-  static const textPrimary = Color(0xFF1B2A26);
-  static const textSecondary = Color(0xFF757575);
-  static const border = Color(0xFFE9E9E3);
+  static const textPrimary = AppColors.primary; // titles #15271B
+  static const textItem = AppColors.textDark; // item names #1E293B
+  static const textSecondary = AppColors.textSecondary; // #64748B
+  static const border = AppColors.border; // #E2E8F0
 }
 
 class _IngredientUsage {
@@ -309,26 +312,26 @@ class _ShoppingListScreenState extends State<ShoppingListScreen> {
                   context.tr('meal_plan_shopping_list_title'),
                   style: const TextStyle(
                     fontSize: 28,
-                    fontWeight: FontWeight.bold,
+                    fontWeight: FontWeight.w800,
                     color: _ShopColors.textPrimary,
                   ),
                 ),
-                const SizedBox(height: 6),
+                const SizedBox(height: 4),
                 Row(
                   children: [
                     Container(
-                      width: 3,
+                      width: 6,
                       height: 14,
                       decoration: BoxDecoration(
                         color: _ShopColors.activeGreen,
                         borderRadius: BorderRadius.circular(2),
                       ),
                     ),
-                    const SizedBox(width: 8),
+                    const SizedBox(width: 6),
                     Expanded(
                       child: Text(
                         '${context.tr('meal_plan_shopping_for_week')}${_dateRange()}',
-                        style: const TextStyle(fontSize: 12, color: _ShopColors.textSecondary),
+                        style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: _ShopColors.textSecondary),
                       ),
                     ),
                   ],
@@ -345,29 +348,30 @@ class _ShoppingListScreenState extends State<ShoppingListScreen> {
     return Container(
       decoration: BoxDecoration(
         color: _ShopColors.cardWhite,
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(20),
         border: Border.all(color: _ShopColors.border),
+        boxShadow: const [BoxShadow(color: Color(0x08000000), blurRadius: 6, offset: Offset(0, 4))],
       ),
       child: Column(
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+            padding: const EdgeInsets.fromLTRB(18, 18, 18, 12),
             child: Row(
               children: [
                 Container(
-                  width: 30,
-                  height: 30,
+                  width: 32,
+                  height: 32,
                   decoration: BoxDecoration(
                     color: _ShopColors.activeBgGreen,
-                    borderRadius: BorderRadius.circular(9),
+                    borderRadius: BorderRadius.circular(10),
                   ),
-                  child: Icon(category.icon, size: 17, color: _ShopColors.accentGreen),
+                  child: Icon(category.icon, size: 18, color: _ShopColors.accentGreen),
                 ),
-                const SizedBox(width: 10),
+                const SizedBox(width: 8),
                 Text(
                   context.tr(category.labelKey),
                   style: const TextStyle(
-                    fontSize: 15,
+                    fontSize: 16,
                     fontWeight: FontWeight.bold,
                     color: _ShopColors.textPrimary,
                   ),
@@ -402,14 +406,14 @@ class _ShoppingListScreenState extends State<ShoppingListScreen> {
                 padding: const EdgeInsets.all(10),
                 child: AnimatedContainer(
                   duration: const Duration(milliseconds: 150),
-                  width: 22,
-                  height: 22,
+                  width: 24,
+                  height: 24,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
                     color: isChecked ? _ShopColors.activeGreen : Colors.white,
-                    border: isChecked ? null : Border.all(color: Colors.black26, width: 1.5),
+                    border: isChecked ? null : Border.all(color: _ShopColors.border, width: 2),
                   ),
-                  child: isChecked ? const Icon(Icons.check_rounded, size: 15, color: Colors.white) : null,
+                  child: isChecked ? const Icon(Icons.check_rounded, size: 12, color: Colors.white) : null,
                 ),
               ),
             ),
@@ -418,9 +422,10 @@ class _ShoppingListScreenState extends State<ShoppingListScreen> {
               child: Text(
                 item.name,
                 style: TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w500,
-                  color: isChecked ? _ShopColors.textSecondary : _ShopColors.textPrimary,
+                  fontSize: 15,
+                  fontWeight: FontWeight.w600,
+                  color: isChecked ? _ShopColors.textSecondary : _ShopColors.textItem,
+                  decoration: isChecked ? TextDecoration.lineThrough : null,
                 ),
               ),
             ),
@@ -432,7 +437,7 @@ class _ShoppingListScreenState extends State<ShoppingListScreen> {
                 textAlign: TextAlign.right,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontSize: 12, color: _ShopColors.textSecondary),
+                style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: _ShopColors.textSecondary),
               ),
             ),
           ],
@@ -448,9 +453,10 @@ class _ShoppingListScreenState extends State<ShoppingListScreen> {
     final percent = total == 0 ? 0 : (done * 100 / total).round();
 
     return Container(
-      padding: const EdgeInsets.fromLTRB(20, 14, 20, 16),
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
       decoration: const BoxDecoration(
-        color: _ShopColors.background,
+        color: Colors.white,
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
         border: Border(top: BorderSide(color: _ShopColors.border)),
       ),
       child: Column(
@@ -461,18 +467,18 @@ class _ShoppingListScreenState extends State<ShoppingListScreen> {
               Expanded(
                 child: Text(
                   context.tr('meal_plan_shopping_progress', {'done': '$done', 'total': '$total'}),
-                  style: const TextStyle(fontSize: 12, color: _ShopColors.textSecondary),
+                  style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: _ShopColors.textItem),
                 ),
               ),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 decoration: BoxDecoration(
                   color: _ShopColors.activeBgGreen,
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: BorderRadius.circular(8),
                 ),
                 child: Text(
                   '$percent%',
-                  style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: _ShopColors.accentGreen),
+                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: _ShopColors.textPrimary),
                 ),
               ),
             ],
@@ -490,19 +496,19 @@ class _ShoppingListScreenState extends State<ShoppingListScreen> {
           const SizedBox(height: 12),
           SizedBox(
             width: double.infinity,
-            height: 50,
+            height: 52,
             child: ElevatedButton.icon(
               onPressed: () => _toggleAll(items, allDone),
               style: ElevatedButton.styleFrom(
                 backgroundColor: _ShopColors.primaryDark,
                 foregroundColor: Colors.white,
                 elevation: 0,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
               ),
-              icon: Icon(allDone ? Icons.refresh_rounded : Icons.check_circle_outline_rounded, size: 20),
+              icon: Icon(allDone ? Icons.refresh_rounded : Icons.done_all_rounded, size: 20),
               label: Text(
                 context.tr(allDone ? 'meal_plan_shopping_unmark_all' : 'meal_plan_shopping_mark_all'),
-                style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
               ),
             ),
           ),

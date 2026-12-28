@@ -41,6 +41,10 @@ class UserProfile {
   final String? targetBodyShape;
   final double? targetBodyFat;
 
+  /// Weekdays the user keeps as rest days (1 = Monday … 7 = Sunday).
+  /// Defaults to Wednesday and Sunday.
+  final List<int> restDays;
+
   UserProfile({
     this.name,
     required this.country,
@@ -67,7 +71,28 @@ class UserProfile {
     this.improvementGoal,
     this.targetBodyShape,
     this.targetBodyFat,
+    this.restDays = const [DateTime.wednesday, DateTime.sunday],
   });
+
+  /// Primary-goal id matching [goal] ('weight_loss', 'weight_gain',
+  /// 'muscle_gain', 'maintain_weight'). Keeps 'muscle_gain' when [goal] is
+  /// still gain.
+  static String primaryGoalFor(Goal goal, String? current) {
+    switch (goal) {
+      case Goal.lose:
+        return 'weight_loss';
+      case Goal.gain:
+        return current == 'muscle_gain' ? 'muscle_gain' : 'weight_gain';
+      case Goal.maintain:
+        return 'maintain_weight';
+    }
+  }
+
+  /// The goal that picks workouts/exercises everywhere in the app. It always
+  /// follows the user's current [goal] (which Profile Settings and Report
+  /// edit), so a stale onboarding [primaryGoal] can't keep showing the old
+  /// goal's exercises.
+  String get workoutGoal => primaryGoalFor(goal, primaryGoal);
 
   Map<String, dynamic> toJson() => {
         'name': name,
@@ -95,6 +120,7 @@ class UserProfile {
         'improvementGoal': improvementGoal,
         'targetBodyShape': targetBodyShape,
         'targetBodyFat': targetBodyFat,
+        'restDays': restDays,
       };
 
   factory UserProfile.fromJson(Map<String, dynamic> json) => UserProfile(
@@ -126,5 +152,8 @@ class UserProfile {
         improvementGoal: json['improvementGoal'],
         targetBodyShape: json['targetBodyShape'],
         targetBodyFat: (json['targetBodyFat'] as num?)?.toDouble(),
+        restDays: json['restDays'] != null
+            ? List<int>.from((json['restDays'] as List).map((e) => (e as num).toInt()))
+            : const [DateTime.wednesday, DateTime.sunday],
       );
 }

@@ -26,8 +26,8 @@ class ExerciseVideoPlayer extends StatefulWidget {
   const ExerciseVideoPlayer({
     super.key,
     required this.videoStoragePath,
-    this.backgroundColor = const Color(0xFF1B2A26),
-    this.accentColor = const Color(0xFF8CC63F),
+    this.backgroundColor = const Color(0xFF15271B),
+    this.accentColor = const Color(0xFF95C637),
     this.autoPlay = false,
     this.paused = false,
     this.onPlaybackCompleted,
